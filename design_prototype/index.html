@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Atlas AQAR — Interactive Design Prototype &amp; Figma System</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap');
+  :root {
+    --navy-deep: #0E1B2E;
+    --navy-mid: #163254;
+    --gold: #C9973E;
+    --gold-soft: #E8C47A;
+    --emerald: #059669;
+    --emerald-bg: #ECFDF5;
+    --amber: #D97706;
+    --amber-bg: #FEF3C7;
+    --crimson: #DC2626;
+    --crimson-bg: #FEF2F2;
+    --bg: #F8FAFC;
+    --surface: #FFFFFF;
+    --border: #CBD5E1;
+    --text: #0F172A;
+    --muted: #64748B;
+    --figma-bar: #1E1E1E;
+    --figma-canvas: #E5E7EB;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', -apple-system, sans-serif; background: var(--figma-canvas); color: var(--text); }
+
+  /* Top Figma-style Toolbar */
+  .figma-bar {
+    height: 52px;
+    background: var(--figma-bar);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    border-bottom: 1px solid #333;
+  }
+  .figma-brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 13px; }
+  .figma-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--gold); }
+  .mode-tabs { display: flex; gap: 6px; background: #2C2C2C; padding: 4px; border-radius: 8px; }
+  .mode-tab {
+    border: none; background: transparent; color: #CBD5E1; padding: 6px 14px; border-radius: 6px;
+    font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit;
+  }
+  .mode-tab.active { background: #3B82F6; color: #fff; }
+  .figma-meta { font-size: 11px; color: #9CA3AF; font-family: 'JetBrains Mono', monospace; }
+
+  .view-container { display: none; }
+  .view-container.active { display: block; }
+
+  /* Interactive Prototype App Shell */
+  .proto-shell {
+    max-width: 1440px;
+    margin: 20px auto;
+    min-height: 820px;
+    background: var(--bg);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(14, 27, 46, 0.22);
+    border: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: 270px 1fr;
+  }
+  .app-sidebar {
+    background: var(--navy-deep);
+    color: #fff;
+    padding: 24px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .logo-lockup { display: flex; align-items: center; gap: 10px; padding: 0 6px; }
+  .logo-badge {
+    width: 36px; height: 36px; border-radius: 8px; background: var(--gold); color: var(--navy-deep);
+    display: grid; place-items: center; font-weight: 800; font-size: 18px;
+  }
+  .nav-list { display: flex; flex-direction: column; gap: 6px; }
+  .nav-item {
+    border: 1px solid transparent; background: transparent; color: #94A3B8; text-align: left;
+    padding: 10px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;
+    font-family: inherit; transition: all 0.15s;
+  }
+  .nav-item:hover { background: rgba(255,255,255,0.06); color: #fff; }
+  .nav-item.active { background: var(--navy-mid); color: #fff; border-color: var(--gold); }
+  .profile-box {
+    margin-top: auto; background: #163254; border: 1px solid #263859; border-radius: 10px;
+    padding: 12px; font-size: 12px;
+  }
+  .profile-box h4 { color: var(--gold-soft); font-size: 10px; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px; }
+  .profile-row { display: flex; justify-content: space-between; margin-bottom: 6px; color: #E2E8F0; }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+
+  .app-main { padding: 28px 32px; overflow-y: auto; }
+  .screen { display: none; }
+  .screen.active { display: block; }
+  .page-h1 { font-size: 24px; font-weight: 800; color: var(--text); margin-bottom: 4px; }
+  .page-sub { font-size: 13px; color: var(--muted); margin-bottom: 18px; }
+
+  .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .pill {
+    border: 1px solid var(--border); background: #fff; color: var(--text); padding: 6px 14px;
+    border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .pill.active { background: var(--navy-mid); color: #fff; border-color: var(--navy-mid); }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px;
+    margin-bottom: 16px;
+  }
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px; }
+  .kpi { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .kpi-lbl { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+  .kpi-val { font-size: 21px; font-weight: 800; margin-top: 6px; }
+
+  .btn-primary {
+    background: var(--navy-mid); color: #fff; border: none; border-radius: 8px;
+    padding: 9px 18px; font-weight: 600; font-size: 13px; cursor: pointer;
+  }
+  .btn-primary:hover { background: var(--navy-deep); }
+  .badge {
+    display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
+  }
+  .badge-green { background: var(--emerald-bg); color: #065F46; border: 1px solid #A7F3D0; }
+  .badge-amber { background: var(--amber-bg); color: #92400E; border: 1px solid #FDE68A; }
+  .badge-red { background: var(--crimson-bg); color: #991B1B; border: 1px solid #FECACA; }
+
+  .strategy-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 16px; }
+  .strat-card {
+    background: #fff; border: 1.5px solid var(--border); border-radius: 10px; padding: 16px; cursor: pointer;
+    transition: transform 0.12s, border-color 0.12s;
+  }
+  .strat-card.selected { border-color: var(--emerald); background: var(--emerald-bg); }
+  .strat-card:hover { transform: translateY(-2px); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th { background: var(--navy-deep); color: #fff; text-align: left; padding: 9px 12px; font-weight: 600; }
+  td { padding: 9px 12px; border-bottom: 1px solid #E2E8F0; }
+
+  /* Figma Canvas Grid View */
+  .canvas-board {
+    padding: 28px;
+    background-image: radial-gradient(#94A3B8 1px, transparent 1px);
+    background-size: 20px 20px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(500px, 1fr));
+    gap: 28px;
+    max-width: 1500px;
+    margin: 0 auto;
+  }
+  .artboard-wrap {
+    background: #fff; border-radius: 10px; border: 1px solid #CBD5E1; overflow: hidden;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12);
+  }
+  .artboard-head {
+    background: #0F172A; color: #E2E8F0; padding: 10px 14px; font-size: 12px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .artboard-wrap img { width: 100%; display: block; }
+
+  /* Design System View */
+  .ds-wrap { max-width: 1200px; margin: 24px auto; padding: 0 24px 40px; }
+  .swatch-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+  .swatch { background: #fff; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .swatch-color { height: 74px; }
+  .swatch-meta { padding: 10px; font-size: 12px; }
+</style>
+</head>
+<body>
+
+<div class="figma-bar">
+  <div class="figma-brand">
+    <span class="figma-dot"></span>
+    <span>Atlas AQAR · Interactive UI/UX Prototype &amp; Figma Design System</span>
+  </div>
+  <div class="mode-tabs">
+    <button class="mode-tab active" onclick="switchMode('proto', this)">Prototype Mode (Interactive)</button>
+    <button class="mode-tab" onclick="switchMode('canvas', this)">Figma Canvas (6 Artboards)</button>
+    <button class="mode-tab" onclick="switchMode('tokens', this)">Design Tokens &amp; Components</button>
+  </div>
+  <div class="figma-meta">1440×900 · Inter + JetBrains Mono</div>
+</div>
+
+<!-- MODE 1: INTERACTIVE PROTOTYPE -->
+<div id="mode-proto" class="view-container active">
+  <div class="proto-shell">
+    <aside class="app-sidebar">
+      <div class="logo-lockup">
+        <div class="logo-badge">A</div>
+        <div>
+          <div style="font-weight:800;font-size:17px;">Atlas AQAR</div>
+          <div style="font-size:11px;color:#E8C47A;">Real Estate Intelligence</div>
+        </div>
+      </div>
+      <nav class="nav-list">
+        <button class="nav-item active" onclick="openScreen('s1', this)">01 Research &amp; Advisor</button>
+        <button class="nav-item" onclick="openScreen('s2', this)">02 Valuation &amp; Deal Lab</button>
+        <button class="nav-item" onclick="openScreen('s3', this)">03 Strategy &amp; Financial Studio</button>
+        <button class="nav-item" onclick="openScreen('s4', this)">04 Macro &amp; Critic Audit</button>
+        <button class="nav-item" onclick="openScreen('s5', this)">05 Benchmarks &amp; RAGAS</button>
+        <button class="nav-item" onclick="openScreen('s6', this)">06 HITL Report Editor</button>
+      </nav>
+      <div class="profile-box">
+        <h4>Investor Profile</h4>
+        <div class="profile-row"><span>Budget Ceiling</span><strong class="mono">15.0M EGP</strong></div>
+        <div class="profile-row"><span>Down Payment</span><strong class="mono">2.0M EGP</strong></div>
+        <div class="profile-row"><span>Monthly Cap</span><strong class="mono">130k / mo</strong></div>
+        <div class="profile-row"><span>Horizon</span><strong class="mono">5 Years</strong></div>
+      </div>
+    </aside>
+
+    <main class="app-main">
+      <!-- SCREEN 1: RESEARCH & ADVISOR -->
+      <section id="s1" class="screen active">
+        <div class="page-h1">Research &amp; Investment Advisor Console</div>
+        <div class="page-sub">Bounded LangGraph pipeline with hedonic valuation, macro FX/CBE CDs, multi-strategy scoring &amp; 7-point Critic</div>
+        <div class="pill-row">
+          <button class="pill active" onclick="selectScenario(0, this)">Multi-Strategy Advisor (New Cairo)</button>
+          <button class="pill" onclick="selectScenario(1, this)">Unit Valuation (Overpriced Trap)</button>
+          <button class="pill" onclick="selectScenario(2, this)">Impossible Constraint Guardrail</button>
+        </div>
+        <div class="card">
+          <div id="proto-prompt" style="font-size:14px;margin-bottom:12px;">
+            Where should I invest up to 15M EGP in New Cairo? Compare front-loaded cash vs balanced vs back-loaded leveraged strategies.
+          </div>
+          <div style="display:flex;align-items:center;gap:14px;">
+            <button class="btn-primary" onclick="openScreen('s3', document.querySelectorAll('.nav-item')[2])">Inspect Strategy Breakdown &rarr;</button>
+            <span id="proto-status" class="badge badge-green">COMPLETE · 27 Evidence Records · 7/7 Critic Checks</span>
+          </div>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi"><div class="kpi-lbl">Phase</div><div id="kpi-phase" class="kpi-val" style="color:var(--emerald);">COMPLETE</div></div>
+          <div class="kpi"><div class="kpi-lbl">Query Intent</div><div id="kpi-intent" class="kpi-val">Investment Advisory</div></div>
+          <div class="kpi"><div class="kpi-lbl">Financial Accuracy</div><div class="kpi-val" style="color:var(--navy-mid);">100.0%</div></div>
+          <div class="kpi"><div class="kpi-lbl">Critic Score</div><div id="kpi-critic" class="kpi-val" style="color:var(--gold);">98% Accept</div></div>
+        </div>
+        <div id="proto-rec-card" class="card" style="background:var(--emerald-bg);border-color:#A7F3D0;">
+          <div style="font-size:11px;font-weight:800;color:#065F46;margin-bottom:6px;">TOP RANKED ALLOCATION (#1)</div>
+          <div style="font-size:16px;font-weight:800;">District 5 (Marakez, AA+) — Back-Loaded Leveraged Strategy (Score 88.4/100)</div>
+          <div style="font-size:13px;color:#334155;margin-top:6px;">
+            DP 1.48M EGP · Monthly Eq. 120k EGP (Affordable) · Leveraged IRR 29.4%/yr (+5.9 pp vs 23.5% Bank CD)
+            <span class="badge badge-green mono">E-PROP-PROP_017</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 2: VALUATION LAB -->
+      <section id="s2" class="screen">
+        <div class="page-h1">Property Valuation &amp; Deal Fairness Lab</div>
+        <div class="page-sub">Interactive hedonic comparable-sales price predictor (New Cairo 160 sqm 3-BR Semi-Finished Benchmark)</div>
+        <div class="card">
+          <label style="font-size:13px;font-weight:700;">Test Asking Price (EGP): <span id="ask-val-lbl" class="mono" style="color:var(--crimson);">19,000,000 EGP</span></label>
+          <input id="ask-slider" type="range" min="8500000" max="22000000" step="250000" value="19000000" style="width:100%;margin:10px 0;" oninput="updateValuation(this.value)" />
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);">
+            <span>8.5M (Bargain)</span><span>12.28M (Predicted Fair Value)</span><span>22.0M (Overpriced)</span>
+          </div>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi"><div class="kpi-lbl">Predicted Fair Value</div><div class="kpi-val mono">12,280,000 EGP</div></div>
+          <div class="kpi"><div class="kpi-lbl">Fair Price / sqm</div><div class="kpi-val mono">76,750 EGP</div></div>
+          <div class="kpi"><div class="kpi-lbl">Cash NPV Equivalent</div><div class="kpi-val mono" style="color:var(--emerald);">9,578,400 EGP</div></div>
+          <div class="kpi"><div class="kpi-lbl">Deal Verdict</div><div id="val-verdict-box" class="kpi-val" style="color:var(--crimson);">OVERPRICED (+54.7%)</div></div>
+        </div>
+        <div class="card">
+          <h3 style="margin-bottom:10px;font-size:15px;">Weighted Comparable Units</h3>
+          <table>
+            <thead><tr><th>Project</th><th>Developer</th><th>Area &amp; Finishing</th><th>Listed Price</th><th>Norm. EGP/sqm</th><th>Similarity</th></tr></thead>
+            <tbody>
+              <tr><td>Hyde Park New Cairo</td><td>Hyde Park (AA)</td><td>165 sqm · Semi · 2026</td><td class="mono">11,900,000</td><td class="mono">72,301</td><td><span class="badge badge-green">0.94</span></td></tr>
+              <tr><td>El Patio Oro</td><td>La Vista (AAA)</td><td>160 sqm · Semi · Ready</td><td class="mono">12,200,000</td><td class="mono">63,790</td><td><span class="badge badge-green">0.90</span></td></tr>
+              <tr><td>Mivida</td><td>Emaar Misr (AAA)</td><td>170 sqm · Finished · Ready</td><td class="mono">14,500,000</td><td class="mono">63,345</td><td><span class="badge badge-green">0.85</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SCREEN 3: STRATEGY STUDIO -->
+      <section id="s3" class="screen">
+        <div class="page-h1">Multi-Strategy Financial &amp; IRR Studio</div>
+        <div class="page-sub">Click any payment archetype card to inspect cashflows, NPV cost, real CPI-adjusted ROI, and Bank CD alpha</div>
+        <div class="strategy-grid">
+          <div class="strat-card" onclick="selectStrat(0, this)">
+            <div style="font-size:11px;font-weight:700;color:var(--muted);">ARCHETYPE 1</div>
+            <div style="font-size:16px;font-weight:800;margin:4px 0;">Front-Loaded Cash Discount</div>
+            <span class="badge badge-red">Exceeds DP Cap</span>
+            <div class="mono" style="margin-top:12px;font-size:12.5px;line-height:1.7;">
+              DP: 9,360,000 EGP (100%)<br/>NPV Cost: 9,360,000 EGP<br/>Unlevered IRR: 20.1%/yr
+            </div>
+          </div>
+          <div class="strat-card" onclick="selectStrat(1, this)">
+            <div style="font-size:11px;font-weight:700;color:var(--muted);">ARCHETYPE 2</div>
+            <div style="font-size:16px;font-weight:800;margin:4px 0;">Balanced Core (20% / 5-Yr)</div>
+            <span class="badge badge-amber">Stretched Monthly</span>
+            <div class="mono" style="margin-top:12px;font-size:12.5px;line-height:1.7;">
+              DP: 2,256,000 EGP (20%)<br/>Monthly Eq: 150,400 EGP<br/>Leveraged IRR: 24.8%/yr
+            </div>
+          </div>
+          <div class="strat-card selected" onclick="selectStrat(2, this)">
+            <div style="font-size:11px;font-weight:800;color:#065F46;">RECOMMENDED ARCHETYPE 3</div>
+            <div style="font-size:16px;font-weight:800;margin:4px 0;">Back-Loaded Leveraged (8-Yr)</div>
+            <span class="badge badge-green">Affordable (Fit 91/100)</span>
+            <div class="mono" style="margin-top:12px;font-size:12.5px;line-height:1.7;">
+              DP: 600,000 EGP (5%)<br/>Monthly Eq: 118,750 EGP<br/>Leveraged IRR: 31.2%/yr (+7.7 pp vs CD)
+            </div>
+          </div>
+        </div>
+        <div id="strat-detail" class="card">
+          <strong>Selected Strategy Insights:</strong> Back-Loaded Leveraged keeps initial cash outlay at 600k EGP and monthly equivalent at 118.8k EGP (within 130k/mo capacity). Because 0% installments depreciate at 16.5% annual CPI, economic NPV drops to 6.38M EGP, generating 31.2% annualized IRR (+7.7 pp over 23.5% Bank CDs).
+        </div>
+      </section>
+
+      <!-- SCREEN 4: MACRO & CRITIC AUDIT -->
+      <section id="s4" class="screen">
+        <div class="page-h1">Macroeconomic Regime &amp; 7-Point Critic Audit</div>
+        <div class="page-sub">Egypt FX, CBE Bank CD benchmark, and programmatic verification gates</div>
+        <div class="kpi-grid">
+          <div class="kpi"><div class="kpi-lbl">EGP / USD Spot</div><div class="kpi-val mono">50.5 EGP</div></div>
+          <div class="kpi"><div class="kpi-lbl">Bank CD Benchmark</div><div class="kpi-val mono">23.5% / yr</div></div>
+          <div class="kpi"><div class="kpi-lbl">Headline CPI</div><div class="kpi-val mono">16.5% / yr</div></div>
+          <div class="kpi"><div class="kpi-lbl">Audit Gates</div><div class="kpi-val" style="color:var(--emerald);">7 / 7 PASS</div></div>
+        </div>
+        <div class="card">
+          <table>
+            <thead><tr><th>#</th><th>Verification Dimension</th><th>Method</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>Evidence Existence</td><td>Claims + inline [E...] bracket check</td><td><span class="badge badge-green">PASS</span></td></tr>
+              <tr><td>2</td><td>Citation Support</td><td>Claim token &amp; figure overlap vs EvidenceRecord</td><td><span class="badge badge-green">PASS</span></td></tr>
+              <tr><td>3</td><td>Numerical Consistency</td><td>Installment, ROI, Valuation &amp; Advisor validators</td><td><span class="badge badge-green">PASS</span></td></tr>
+              <tr><td>4</td><td>Constraint Satisfaction</td><td>Budget, location, bedrooms &amp; zero-match check</td><td><span class="badge badge-green">PASS</span></td></tr>
+              <tr><td>5</td><td>Unsupported Claim Rate</td><td>Quantitative sentence citation scanner (0.0%)</td><td><span class="badge badge-green">PASS</span></td></tr>
+              <tr><td>6</td><td>Conflicting Sources</td><td>Cross-source price delta disclosure check</td><td><span class="badge badge-green">PASS</span></td></tr>
+              <tr><td>7</td><td>Completeness</td><td>All 9 mandatory sections + task plan completion</td><td><span class="badge badge-green">PASS</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SCREEN 5: BENCHMARKS & RAGAS -->
+      <section id="s5" class="screen">
+        <div class="page-h1">Measured 30-Case RAGAS &amp; Ablation Hub</div>
+        <div class="page-sub">Genuine non-hardcoded evaluation across 30 queries and 4 ablation configurations</div>
+        <div class="kpi-grid">
+          <div class="kpi"><div class="kpi-lbl">30-Case Pass Rate</div><div class="kpi-val mono" style="color:var(--emerald);">100.0%</div></div>
+          <div class="kpi"><div class="kpi-lbl">RAGAS Faithfulness</div><div class="kpi-val mono">1.000</div></div>
+          <div class="kpi"><div class="kpi-lbl">Context Precision</div><div class="kpi-val mono" style="color:var(--gold);">0.918</div></div>
+          <div class="kpi"><div class="kpi-lbl">Critic Flaw Catch</div><div class="kpi-val mono" style="color:var(--emerald);">3 / 3 (100%)</div></div>
+        </div>
+        <div class="card">
+          <table>
+            <thead><tr><th>Ablation Configuration</th><th>Pass Rate</th><th>Faithfulness</th><th>Answer Relevance</th><th>Context Precision</th></tr></thead>
+            <tbody>
+              <tr><td>1. Naive Baseline (No RAG, No Tools)</td><td class="mono">0.0%</td><td class="mono">0.000</td><td class="mono">0.639</td><td class="mono">0.000</td></tr>
+              <tr><td>2. RAG Only (Chroma Retrieval)</td><td class="mono">50.0%</td><td class="mono">0.833</td><td class="mono">0.861</td><td class="mono">0.889</td></tr>
+              <tr><td>3. RAG + Deterministic Tools (No Critic)</td><td class="mono">83.3%</td><td class="mono">1.000</td><td class="mono">1.000</td><td class="mono">0.918</td></tr>
+              <tr><td><strong>4. Full Atlas AQAR (7-Pt Critic Loop)</strong></td><td class="mono"><strong>100.0%</strong></td><td class="mono"><strong>1.000</strong></td><td class="mono"><strong>1.000</strong></td><td class="mono"><strong>0.921</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SCREEN 6: HITL EDITOR -->
+      <section id="s6" class="screen">
+        <div class="page-h1">Human-in-the-Loop Editable 9-Section Report</div>
+        <div class="page-sub">Edit report text directly and trigger instant 7-point Critic re-verification</div>
+        <div class="card">
+          <label style="font-size:12px;font-weight:700;display:block;margin-bottom:6px;">1. Executive Summary (Editable)</label>
+          <textarea id="hitl-box" rows="4" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;font-family:'JetBrains Mono',monospace;font-size:12px;">Prioritize District 5 (Marakez) at 14,800,000 EGP under an 8-year Back-Loaded Leveraged plan; monthly obligations stay under 130,000 EGP while beating Bank CDs [E-PROP-PROP_017, E-CALC-ROI-PROP_017].</textarea>
+          <div style="margin-top:12px;display:flex;align-items:center;gap:12px;">
+            <button class="btn-primary" onclick="verifyHitlEdit()">Save Edits &amp; Re-Verify with Critic</button>
+            <span id="hitl-badge" class="badge badge-green">Ready for HITL Review</span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- MODE 2: FIGMA CANVAS (ALL 6 ARTBOARDS) -->
+<div id="mode-canvas" class="view-container">
+  <div class="canvas-board">
+    <div class="artboard-wrap"><div class="artboard-head"><span>01 / Research &amp; Advisor Console</span><span class="mono">1440×900 SVG</span></div><img src="screens/01_research_console.svg" alt="Research Console" /></div>
+    <div class="artboard-wrap"><div class="artboard-head"><span>02 / Valuation &amp; Deal Fairness Lab</span><span class="mono">1440×900 SVG</span></div><img src="screens/02_valuation_lab.svg" alt="Valuation Lab" /></div>
+    <div class="artboard-wrap"><div class="artboard-head"><span>03 / Strategy &amp; IRR Studio</span><span class="mono">1440×900 SVG</span></div><img src="screens/03_strategy_studio.svg" alt="Strategy Studio" /></div>
+    <div class="artboard-wrap"><div class="artboard-head"><span>04 / Macro &amp; 7-Point Critic Audit</span><span class="mono">1440×900 SVG</span></div><img src="screens/04_macro_critic_audit.svg" alt="Macro Critic Audit" /></div>
+    <div class="artboard-wrap"><div class="artboard-head"><span>05 / 30-Case RAGAS &amp; Ablation Hub</span><span class="mono">1440×900 SVG</span></div><img src="screens/05_benchmarks_ragas.svg" alt="Benchmarks RAGAS" /></div>
+    <div class="artboard-wrap"><div class="artboard-head"><span>06 / HITL Editable 9-Section Report</span><span class="mono">1440×900 SVG</span></div><img src="screens/06_hitl_report_editor.svg" alt="HITL Editor" /></div>
+  </div>
+</div>
+
+<!-- MODE 3: DESIGN TOKENS & COMPONENTS -->
+<div id="mode-tokens" class="view-container">
+  <div class="ds-wrap">
+    <div class="card" style="margin-top:24px;">
+      <h2 style="margin-bottom:8px;">Atlas AQAR Design System &amp; Figma Tokens</h2>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:16px;">Exportable W3C tokens defined in <code>design_prototype/design_tokens.json</code> and synchronized directly with <code>.streamlit/config.toml</code>.</p>
+      <div class="swatch-grid">
+        <div class="swatch"><div class="swatch-color" style="background:#0E1B2E;"></div><div class="swatch-meta"><strong>Navy Deep</strong><div class="mono">#0E1B2E</div></div></div>
+        <div class="swatch"><div class="swatch-color" style="background:#163254;"></div><div class="swatch-meta"><strong>Navy Mid</strong><div class="mono">#163254</div></div></div>
+        <div class="swatch"><div class="swatch-color" style="background:#C9973E;"></div><div class="swatch-meta"><strong>Atlas Gold</strong><div class="mono">#C9973E</div></div></div>
+        <div class="swatch"><div class="swatch-color" style="background:#059669;"></div><div class="swatch-meta"><strong>Verified Emerald</strong><div class="mono">#059669</div></div></div>
+        <div class="swatch"><div class="swatch-color" style="background:#DC2626;"></div><div class="swatch-meta"><strong>Risk Crimson</strong><div class="mono">#DC2626</div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function switchMode(mode, btn) {
+  document.querySelectorAll('.view-container').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.mode-tab').forEach(el => el.classList.remove('active'));
+  document.getElementById('mode-' + mode).classList.add('active');
+  btn.classList.add('active');
+}
+function openScreen(id, btn) {
+  document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (btn) btn.classList.add('active');
+}
+const scenarios = [
+  {
+    prompt: "Where should I invest up to 15M EGP in New Cairo? Compare front-loaded cash vs balanced vs back-loaded leveraged strategies.",
+    status: "COMPLETE · 27 Evidence Records · 7/7 Critic Checks",
+    badgeClass: "badge badge-green",
+    phase: "COMPLETE", phaseColor: "var(--emerald)",
+    intent: "Investment Advisory", critic: "98% Accept",
+    recHtml: '<div style="font-size:11px;font-weight:800;color:#065F46;margin-bottom:6px;">TOP RANKED ALLOCATION (#1)</div><div style="font-size:16px;font-weight:800;">District 5 (Marakez, AA+) — Back-Loaded Leveraged Strategy (Score 88.4/100)</div><div style="font-size:13px;color:#334155;margin-top:6px;">DP 1.48M EGP · Monthly Eq. 120k EGP (Affordable) · Leveraged IRR 29.4%/yr (+5.9 pp vs Bank CD) <span class="badge badge-green mono">E-PROP-PROP_017</span></div>'
+  },
+  {
+    prompt: "I found a 160 sqm 3-bedroom semi-finished apartment in New Cairo asking 19 million EGP — is this overpriced?",
+    status: "COMPLETE · 17 Evidence Records · Deal Verdict: OVERPRICED",
+    badgeClass: "badge badge-amber",
+    phase: "COMPLETE", phaseColor: "var(--emerald)",
+    intent: "Property Valuation", critic: "98% Accept",
+    recHtml: '<div style="font-size:11px;font-weight:800;color:#991B1B;margin-bottom:6px;">VALUATION ALERT: OVERPRICED (+54.7%)</div><div style="font-size:16px;font-weight:800;">Estimated Fair Value: 12,280,000 EGP (76,750 EGP/sqm) vs Asking 19,000,000 EGP</div><div style="font-size:13px;color:#334155;margin-top:6px;">Cash NPV Equivalent: 9.58M EGP · Comparable anchors: Hyde Park &amp; El Patio Oro <span class="badge badge-amber mono">E-CALC-VAL-TARGET</span></div>'
+  },
+  {
+    prompt: "Find me a beachfront palace in downtown Cairo overlooking the Mediterranean for under 50,000 EGP.",
+    status: "INSUFFICIENT_EVIDENCE · Zero Hallucinated Fallbacks",
+    badgeClass: "badge badge-red",
+    phase: "INSUFFICIENT", phaseColor: "var(--crimson)",
+    intent: "Property Search", critic: "Guardrail Exit",
+    recHtml: '<div style="font-size:11px;font-weight:800;color:#991B1B;margin-bottom:6px;">GUARDRAIL ACTIVATED: 0 MATCHING LISTINGS</div><div style="font-size:16px;font-weight:800;">No verified properties match Downtown Cairo + Mediterranean + 50,000 EGP ceiling.</div><div style="font-size:13px;color:#334155;margin-top:6px;">Catalog entry floor is 4,200,000 EGP. Recommend relaxing location or budget constraints <span class="badge badge-red mono">E-DIAG-NO-MATCH</span></div>'
+  }
+];
+function selectScenario(idx, btn) {
+  document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  const s = scenarios[idx];
+  document.getElementById('proto-prompt').textContent = s.prompt;
+  const st = document.getElementById('proto-status');
+  st.textContent = s.status;
+  st.className = s.badgeClass;
+  const ph = document.getElementById('kpi-phase');
+  ph.textContent = s.phase; ph.style.color = s.phaseColor;
+  document.getElementById('kpi-intent').textContent = s.intent;
+  document.getElementById('kpi-critic').textContent = s.critic;
+  document.getElementById('proto-rec-card').innerHTML = s.recHtml;
+}
+function updateValuation(val) {
+  const num = Number(val);
+  const fair = 12280000;
+  const pct = ((num - fair) / fair) * 100;
+  document.getElementById('ask-val-lbl').textContent = num.toLocaleString() + " EGP";
+  const box = document.getElementById('val-verdict-box');
+  if (pct <= -8) {
+    box.textContent = `UNDERVALUED (${pct.toFixed(1)}%)`;
+    box.style.color = 'var(--emerald)';
+  } else if (pct >= 8) {
+    box.textContent = `OVERPRICED (+${pct.toFixed(1)}%)`;
+    box.style.color = 'var(--crimson)';
+  } else {
+    box.textContent = `FAIR VALUE (${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%)`;
+    box.style.color = 'var(--amber)';
+  }
+}
+const stratText = [
+  "Front-Loaded Cash captures a 22% cash discount (9.36M EGP total), eliminating future installments, but exceeds the 2.0M EGP available down-payment capacity and yields 20.1% unlevered IRR (-3.4 pp vs Bank CDs).",
+  "Balanced Core (20% DP / 5-Yr) requires 2.26M DP and 150.4k/mo installments, pushing monthly capacity slightly into Stretched territory while delivering 24.8% leveraged IRR (+1.3 pp over Bank CDs).",
+  "Back-Loaded Leveraged keeps initial cash outlay at 600k EGP and monthly equivalent at 118.8k EGP (within 130k/mo capacity). Because 0% installments depreciate at 16.5% annual CPI, economic NPV drops to 6.38M EGP, generating 31.2% annualized IRR (+7.7 pp over 23.5% Bank CDs)."
+];
+function selectStrat(idx, el) {
+  document.querySelectorAll('.strat-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  document.getElementById('strat-detail').innerHTML = "<strong>Selected Strategy Insights:</strong> " + stratText[idx];
+}
+function verifyHitlEdit() {
+  const txt = document.getElementById('hitl-box').value;
+  const badge = document.getElementById('hitl-badge');
+  const hasInvalid = /\[E-FAKE|E999\]/i.test(txt);
+  const hasCite = /\[E-[A-Z0-9_-]+\]/i.test(txt);
+  if (hasInvalid) {
+    badge.className = "badge badge-red";
+    badge.textContent = "REJECTED: Phantom citation detected by Critic!";
+  } else if (!hasCite) {
+    badge.className = "badge badge-amber";
+    badge.textContent = "ACCEPT WITH NOTES: Add [E-...] citation to verify edit";
+  } else {
+    badge.className = "badge badge-green";
+    badge.textContent = "VERIFIED ACCEPT (98%) · human_edited=true logged";
+  }
+}
+</script>
+</body>
+</html>

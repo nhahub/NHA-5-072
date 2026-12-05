@@ -1,0 +1,79 @@
+[theme]
+base = "light"
+baseFontSize = 14
+baseFontWeight = 400
+codeFontSize = "0.875rem"
+baseRadius = "8px"
+buttonRadius = "8px"
+showWidgetBorder = true
+showSidebarBorder = true
+linkUnderline = false
+font = "'Inter':https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+headingFont = "'Inter':https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800&display=swap"
+codeFont = "'JetBrains Mono':https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap"
+headingFontSizes = ["30px", "22px", "18px", "15px", "14px", "12px"]
+headingFontWeights = [700, 700, 600, 600, 600, 500]
+
+[theme.light]
+primaryColor = "#163254"
+backgroundColor = "#F8FAFC"
+secondaryBackgroundColor = "#EFF3F8"
+codeBackgroundColor = "#F1F5F9"
+textColor = "#0F172A"
+linkColor = "#1E40AF"
+borderColor = "#CBD5E1"
+codeTextColor = "#1E293B"
+greenColor = "#059669"
+greenBackgroundColor = "#ECFDF5"
+greenTextColor = "#065F46"
+redColor = "#DC2626"
+redBackgroundColor = "#FEF2F2"
+redTextColor = "#991B1B"
+orangeColor = "#C9973E"
+orangeBackgroundColor = "#FEF3C7"
+orangeTextColor = "#92400E"
+blueColor = "#1D4ED8"
+violetColor = "#6D28D9"
+grayColor = "#64748B"
+dataframeBorderColor = "#CBD5E1"
+dataframeHeaderBackgroundColor = "#0E1B2E"
+dataframeHeaderTextColor = "#F8FAFC"
+chartCategoricalColors = ["#163254", "#C9973E", "#059669", "#2563EB", "#D97706", "#7C3AED", "#64748B"]
+chartSequentialColors = ["#EFF6FF", "#DBEAFE", "#BFDBFE", "#93C5FD", "#60A5FA", "#3B82F6", "#2563EB", "#1D4ED8", "#1E40AF", "#0E1B2E"]
+
+[theme.light.sidebar]
+backgroundColor = "#0E1B2E"
+secondaryBackgroundColor = "#163254"
+codeBackgroundColor = "#1E293B"
+textColor = "#F1F5F9"
+borderColor = "#1E3A5F"
+primaryColor = "#C9973E"
+
+[theme.dark]
+primaryColor = "#2563EB"
+backgroundColor = "#0B1220"
+secondaryBackgroundColor = "#131F35"
+codeBackgroundColor = "#16243E"
+textColor = "#F1F5F9"
+linkColor = "#E8C47A"
+borderColor = "#263859"
+codeTextColor = "#E2E8F0"
+greenColor = "#34D399"
+redColor = "#F87171"
+orangeColor = "#E8C47A"
+blueColor = "#60A5FA"
+violetColor = "#A78BFA"
+grayColor = "#94A3B8"
+dataframeBorderColor = "#263859"
+dataframeHeaderBackgroundColor = "#16243E"
+dataframeHeaderTextColor = "#F8FAFC"
+chartCategoricalColors = ["#60A5FA", "#E8C47A", "#34D399", "#A78BFA", "#F87171", "#38BDF8", "#94A3B8"]
+chartSequentialColors = ["#0B1220", "#13213B", "#1A3054", "#1F4173", "#255392", "#2563EB", "#3B82F6", "#60A5FA", "#93C5FD", "#DBEAFE"]
+
+[theme.dark.sidebar]
+backgroundColor = "#080E1A"
+secondaryBackgroundColor = "#111B2E"
+codeBackgroundColor = "#16243E"
+textColor = "#F1F5F9"
+borderColor = "#1E2D4A"
+primaryColor = "#E8C47A"

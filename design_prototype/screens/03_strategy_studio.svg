@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" width="1440" height="900">
+  <rect width="1440" height="900" fill="#F8FAFC"/>
+  <rect width="272" height="900" fill="#0E1B2E"/>
+  <text x="74" y="45" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="18" font-weight="800">Atlas AQAR</text>
+  <rect x="16" y="176" width="240" height="42" rx="8" fill="#163254" stroke="#C9973E" stroke-width="1.5"/>
+  <text x="36" y="202" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="13" font-weight="600">03 Strategy &amp; Financial Studio</text>
+  <text x="312" y="56" fill="#0F172A" font-family="Inter, sans-serif" font-size="26" font-weight="800">Multi-Strategy Financial &amp; IRR Studio</text>
+  <text x="312" y="80" fill="#64748B" font-family="Inter, sans-serif" font-size="13">Front-Loaded Cash vs Balanced Core vs Back-Loaded Leveraged — Real CPI-Adjusted ROI &amp; Bank CD Benchmark</text>
+  <!-- 3 Archetype Cards -->
+  <rect x="312" y="108" width="350" height="240" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="334" y="138" fill="#64748B" font-family="Inter, sans-serif" font-size="11" font-weight="700">ARCHETYPE 1</text>
+  <text x="334" y="162" fill="#0F172A" font-family="Inter, sans-serif" font-size="17" font-weight="800">Front-Loaded Cash Discount</text>
+  <text x="334" y="186" fill="#DC2626" font-family="Inter, sans-serif" font-size="12" font-weight="600">Exceeds DP Capacity (9.36M Cash)</text>
+  <text x="334" y="220" fill="#334155" font-family="JetBrains Mono, monospace" font-size="13">Cash Discount:  22.0% Off</text>
+  <text x="334" y="244" fill="#334155" font-family="JetBrains Mono, monospace" font-size="13">Effective NPV:  9,360,000 EGP</text>
+  <text x="334" y="268" fill="#334155" font-family="JetBrains Mono, monospace" font-size="13">Unlevered IRR:  20.1% / yr</text>
+  <text x="334" y="292" fill="#DC2626" font-family="JetBrains Mono, monospace" font-size="13">vs Bank CD:     -3.4 pp</text>
+  <rect x="334" y="310" width="120" height="24" rx="6" fill="#F1F5F9"/><text x="394" y="326" text-anchor="middle" fill="#475569" font-family="Inter, sans-serif" font-size="11" font-weight="700">Score: 44 / 100</text>
+
+  <rect x="681" y="108" width="350" height="240" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="703" y="138" fill="#64748B" font-family="Inter, sans-serif" font-size="11" font-weight="700">ARCHETYPE 2</text>
+  <text x="703" y="162" fill="#0F172A" font-family="Inter, sans-serif" font-size="17" font-weight="800">Balanced Core (20% DP / 5-Yr)</text>
+  <text x="703" y="186" fill="#D97706" font-family="Inter, sans-serif" font-size="12" font-weight="600">Stretched Monthly (150k / mo)</text>
+  <text x="703" y="220" fill="#334155" font-family="JetBrains Mono, monospace" font-size="13">Down Payment:   2,256,000 EGP</text>
+  <text x="703" y="244" fill="#334155" font-family="JetBrains Mono, monospace" font-size="13">Economic NPV:   7,910,000 EGP</text>
+  <text x="703" y="268" fill="#334155" font-family="JetBrains Mono, monospace" font-size="13">Leveraged IRR:  24.8% / yr</text>
+  <text x="703" y="292" fill="#059669" font-family="JetBrains Mono, monospace" font-size="13">vs Bank CD:     +1.3 pp</text>
+  <rect x="703" y="310" width="120" height="24" rx="6" fill="#FEF3C7"/><text x="763" y="326" text-anchor="middle" fill="#92400E" font-family="Inter, sans-serif" font-size="11" font-weight="700">Score: 73 / 100</text>
+
+  <rect x="1050" y="108" width="350" height="240" rx="12" fill="#ECFDF5" stroke="#059669" stroke-width="2"/>
+  <text x="1072" y="138" fill="#065F46" font-family="Inter, sans-serif" font-size="11" font-weight="800">RECOMMENDED ARCHETYPE 3</text>
+  <text x="1072" y="162" fill="#0F172A" font-family="Inter, sans-serif" font-size="17" font-weight="800">Back-Loaded Leveraged (8-Yr)</text>
+  <text x="1072" y="186" fill="#059669" font-family="Inter, sans-serif" font-size="12" font-weight="700">Affordable (118k / mo &amp; 600k DP)</text>
+  <text x="1072" y="220" fill="#0F172A" font-family="JetBrains Mono, monospace" font-size="13">Down Payment:   600,000 EGP (5%)</text>
+  <text x="1072" y="244" fill="#0F172A" font-family="JetBrains Mono, monospace" font-size="13">Economic NPV:   6,380,000 EGP</text>
+  <text x="1072" y="268" fill="#059669" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700">Leveraged IRR:  31.2% / yr</text>
+  <text x="1072" y="292" fill="#059669" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700">vs Bank CD:     +7.7 pp Alpha</text>
+  <rect x="1072" y="310" width="130" height="24" rx="6" fill="#059669"/><text x="1137" y="326" text-anchor="middle" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="11" font-weight="700">Score: 91 / 100</text>
+  <!-- Wealth Chart Card -->
+  <rect x="312" y="370" width="1088" height="490" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="334" y="404" fill="#0F172A" font-family="Inter, sans-serif" font-size="16" font-weight="700">5-Year Nominal vs CPI-Adjusted Real Wealth vs 23.5% Bank CD Benchmark</text>
+  <line x1="380" y1="790" x2="1340" y2="790" stroke="#94A3B8" stroke-width="1.5"/>
+  <line x1="380" y1="450" x2="380" y2="790" stroke="#94A3B8" stroke-width="1.5"/>
+  <polyline fill="none" stroke="#163254" stroke-width="4" points="380,760 570,690 760,610 950,520 1140,465 1330,435"/>
+  <polyline fill="none" stroke="#C9973E" stroke-width="3" stroke-dasharray="8,6" points="380,760 570,715 760,665 950,605 1140,545 1330,490"/>
+  <polyline fill="none" stroke="#059669" stroke-width="3" points="380,760 570,740 760,718 950,695 1140,670 1330,644"/>
+  <text x="1160" y="428" fill="#163254" font-family="Inter, sans-serif" font-size="12" font-weight="700">Nominal Wealth (30.8M EGP)</text>
+  <text x="1160" y="482" fill="#C9973E" font-family="Inter, sans-serif" font-size="12" font-weight="700">Bank CD Alternative (28.7M)</text>
+  <text x="1160" y="636" fill="#059669" font-family="Inter, sans-serif" font-size="12" font-weight="700">Real CPI-Adjusted Wealth</text>
+</svg>

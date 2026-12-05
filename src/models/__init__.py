@@ -6,6 +6,12 @@ from src.models.financial import (
     ROIResult,
     ScenarioResult,
     FinancialAnalysis,
+    ComparableMatch,
+    PropertyValuationResult,
+    MacroContextSnapshot,
+    StrategyEvaluation,
+    AdvisorOption,
+    FinancialAdvisorResult,
 )
 from src.models.research import UserPreferences, ResearchTask, ResearchPlan, InvestmentGoal, RiskTolerance
 from src.models.report import CitedClaim, ReportSection, DraftReport, FinalReport
@@ -24,6 +30,12 @@ __all__ = [
     "ROIResult",
     "ScenarioResult",
     "FinancialAnalysis",
+    "ComparableMatch",
+    "PropertyValuationResult",
+    "MacroContextSnapshot",
+    "StrategyEvaluation",
+    "AdvisorOption",
+    "FinancialAdvisorResult",
     "UserPreferences",
     "InvestmentGoal",
     "RiskTolerance",

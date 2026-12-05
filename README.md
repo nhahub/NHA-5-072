@@ -1,135 +1,94 @@
 # Atlas AQAR (أطلس عقار)
-### Agentic AI–Driven Real-Estate Research and Investment Intelligence System
+### Agentic AI–Driven Real-Estate Research, Valuation & Investment Intelligence System
 
-Atlas AQAR is a bounded, multi-agent artificial intelligence system engineered to conduct real-estate research and investment analysis through autonomous task decomposition, evidence-grounded retrieval, property discovery, deterministic financial modeling, and iterative critique.
+Atlas AQAR is a bounded, multi-agent artificial intelligence system engineered to conduct real-estate research, hedonic property valuation, macroeconomic modeling, multi-strategy investment advisory, and 7-point verified critique.
 
 ---
 
-## 🏛️ System Architecture
+## 🏛️ Full-Stack System Architecture
 
-Atlas AQAR replaces simple sequential chat bots with a cyclic, stateful **LangGraph** orchestration architecture:
+See [docs/architecture.md](docs/architecture.md) for the complete system diagram and module contracts.
 
 ```
-[User Request] 
-      │
-      ▼
- ┌─────────┐
- │ Planner │ ──── Decomposes request into 3–6 dependency-mapped tasks
- └────┬────┘
-      │
-      ▼
- ┌────────────┐ ◄────────────────────────────────────────┐ (re-route on reject)
- │ Researcher │ ──── ReAct loop (Thought -> Action -> Obs)│
- └────┬───────┘                                          │
-      │   ├── PropertySearchTool & PropertyDetailsTool   │
-      │   ├── DeveloperLookupTool                        │
-      │   ├── Chroma RAGRetrieverTool                    │
-      │   └── Controlled WebSearchTool fallback          │
-      ▼                                                  │
- ┌──────────┐                                            │
- │ Analyzer │ ──── Deterministic Installments, ROI,      │
- └────┬─────┘      and Sensitivity Scenarios             │
-      │                                                  │
-      ▼                                                  │
- ┌──────────┐                                            │
- │  Writer  │ ──── Synthesizes 9-Section Grounded Report │
- └────┬─────┘      with explicit Evidence IDs [E001]     │
-      │                                                  │
-      ▼                                                  │
- ┌──────────┐                                            │
- │  Critic  │ ──── 7-Point Verification Checklist ───────┘
- └────┬─────┘
-      │ (accept / accept_with_notes)
-      ▼
- [Final Verified Report]
+[Streamlit Executive UI / Design Prototype] ──▶ [FastAPI Gateway (/api/v1)]
+                                                        │
+                                                        ▼
+ ┌─────────┐    ┌────────────┐    ┌──────────────────────────┐    ┌────────┐    ┌────────┐
+ │ Planner │───▶│ Researcher │───▶│ Analyzer / Advisor Node  │───▶│ Writer │───▶│ Critic │
+ └─────────┘    └──────▲─────┘    │ • Hedonic Comps Valuation│    │ (HITL) │    │ 7-Point│
+                       │          │ • Macro FX & CBE CDs     │    └────────┘    └───┬────┘
+                       │          │ • 3 Payment Strategies   │                      │
+                       │          └──────────────────────────┘                      │
+                       └────────────────── (re-route on reject, max 3) ─────────────┘
+                                                                                    │
+                                                                    (accept / insufficient)
+                                                                                    ▼
+                                                                   [Verified 9-Section Report]
 ```
 
 ---
 
-## 🚀 Key Modules & Capabilities
+## 🚀 Key Capabilities & Algorithmic Improvements
 
-1. **Typed State Contracts (`src/models/`)**
-   - Pydantic v2 data models: `GraphState`, `EvidenceArsenal`, `EvidenceRecord`, `PropertyListing`, `Developer`, `InstallmentSchedule`, `ROIResult`, `DraftReport`, `FinalReport`, `CritiqueResult`.
+1. **Hedonic Comparable-Sales Property Valuation (`src/engine/valuation.py`, `PropertyValuationTool`)**
+   - Predicts fair market price (`EGP`) and `EGP/sqm` with confidence intervals and cash-equivalent NPV by normalizing comparable sales across finishing (`core_and_shell`, `semi_finished`, `finished`), delivery readiness, developer solvency tier, and unit scale.
+   - Evaluates asking prices into `undervalued`, `fair_value`, or `overpriced` deal verdicts.
 
-2. **Domain-Aware Tool Suite (`src/tools/`)**
-   - `PropertySearchTool`: Multi-filter property discovery across locations and budgets.
-   - `PropertyDetailsTool`: Granular unit specs, floor, finishing, and payment terms.
-   - `DeveloperLookupTool`: Developer delivery history, solvency ratings, and track records.
-   - `InstallmentCalcTool`: Exact amortization schedules (0% interest and financed).
-   - `ROIEstimatorTool`: Compound capital appreciation and net rental yield projections.
-   - `ScenarioAnalyzerTool`: Conservative vs. Bullish market sensitivity analysis.
-   - `RAGRetrieverTool`: Semantic retrieval over Chroma vector store.
-   - `WebSearchTool`: Controlled external fallback with data isolation.
+2. **Macroeconomic & Currency Dynamics Engine (`src/engine/macro.py`, `MacroContextTool`)**
+   - Tracks Egypt FX (`EGP/USD`), expected currency depreciation, CBE overnight deposit rates, Bank CD benchmark yields (`23.5%`), CPI & construction inflation, and district yield/appreciation curves.
 
-3. **Deterministic Financial Engine (`src/engine/`)**
-   - Arithmetic computations are strictly calculated by Python mathematical engines, never hallucinated by LLMs.
-   - Validation rules verify installment sum equality and ROI consistency.
+3. **Multi-Strategy Financial Advisor (`src/engine/advisor.py`, `InvestmentAdvisorTool`)**
+   - Evaluates candidate units across three payment archetypes: **Front-Loaded Cash Discount**, **Balanced Core (20% DP / 5-Yr)**, and **Back-Loaded Leveraged (5–10% DP / Extended)**.
+   - Computes **Leveraged Cash-Flow IRR**, **Inflation-Adjusted Real ROI**, **USD-Equivalent Return**, **Economic NPV Cost**, **Bank CD Excess Spread**, and user cash/monthly affordability checks.
 
-4. **Multi-Agent Orchestration (`src/graph/`)**
-   - Cyclic LangGraph workflow with conditional routing, retry limits (3 retries max), and iteration bounds (10 iterations max).
-
-5. **Versioned API Service (`src/api/`)**
-   - FastAPI endpoints for `/api/v1/research`, `/api/v1/properties`, `/api/v1/financial`, and `/api/v1/health`.
-
-6. **Interactive Dashboard (`src/dashboard/app.py`)**
-   - Streamlit interface featuring:
-     - Research Console with live execution tracking
-     - 9-Section Verified Report Viewer with citation badges
-     - Property Discovery & Plotly charts
-     - Interactive Financial & ROI calculators
-     - Evidence Arsenal inspector with audit trail
-     - System observability metrics
+4. **7-Point Critic Audit & Human-in-the-Loop Editing (`src/agents/critic.py`, `POST /api/v1/research/{id}/revise`)**
+   - Verifies (1) evidence existence (claims + inline `[E...]` tags), (2) citation support overlap, (3) deterministic financial & valuation validator consistency, (4) user constraint adherence, (5) unsupported quantitative claims, (6) conflicting source prices, and (7) 9-section/task completeness.
+   - Supports interactive editing of any report section with immediate Critic re-verification and Markdown/JSON export.
 
 ---
 
 ## 🛠️ Quick Start Guide
 
-### 1. Environment Setup
+### 1. Ingest Knowledge Base into ChromaDB (62 Chunks)
 ```bash
-# Activate existing virtual environment
-.\.venv\Scripts\Activate.ps1
-
-# Install dependencies (already pinned in requirements.txt)
-pip install -r requirements.txt
+.\.venv\Scripts\python.exe scripts/ingest_data.py
 ```
 
-### 2. Ingest Data into Chroma Vector Store
+### 2. Run Automated Unit, Integration & Dashboard Tests
 ```bash
-python scripts/ingest_data.py
+.\.venv\Scripts\python.exe -m pytest tests/ -v
 ```
 
-### 3. Run Automated Tests
+### 3. Run 30-Case RAGAS Benchmark & 4-Way Ablation Study
 ```bash
-pytest tests/ -v
+.\.venv\Scripts\python.exe scripts/run_evaluation.py
+.\.venv\Scripts\python.exe scripts/run_ablation.py
 ```
 
-### 4. Run Benchmark Evaluation Suite
+### 4. Launch Streamlit Dashboard & FastAPI Backend
 ```bash
-python scripts/run_evaluation.py
+.\.venv\Scripts\streamlit.exe run src/dashboard/app.py
+.\.venv\Scripts\uvicorn.exe src.api.main:app --reload --port 8000
 ```
 
-### 5. Launch the Streamlit Dashboard
-```bash
-streamlit run src/dashboard/app.py
-```
-
-### 6. Launch the FastAPI Backend
-```bash
-uvicorn src.api.main:app --reload --port 8000
-```
+### 5. Open Interactive Figma-Grade Design Prototype
+Open `design_prototype/index.html` in any browser (or import `design_prototype/design_tokens.json` and `design_prototype/screens/*.svg` into Figma).
 
 ---
 
-## 📊 Measured Performance Matrix
+## 📊 Measured Benchmark & RAGAS Results (30 Cases)
 
-| Metric | Target | Measured Result | Status |
-|---|---|---|---|
-| **Task Completion Rate** | ≥ 80% | **100.0%** | **PASS** |
-| **Citation Precision** | > 90% | **100.0%** | **PASS** |
-| **Financial Accuracy** | 100% | **100.0%** | **PASS** |
-| **Average Critic Score** | High | **100.0%** | **PASS** |
-| **Unsupported Claim Rate** | Near-Zero | **0.0%** | **PASS** |
-| **Evaluation Runtime** | Bounded | **0.12s across 5 cases** | **PASS** |
+| Metric | Target | Measured Result |
+|---|---|---|
+| **Task Pass Rate** | >= 80% | **100.0% (30/30)** |
+| **RAGAS Context Precision** | >= 0.75 | **0.918** |
+| **RAGAS Context Recall** | >= 0.75 | **1.000** |
+| **RAGAS Faithfulness** | >= 0.85 | **1.000** |
+| **RAGAS Answer Relevance** | >= 0.75 | **1.000** |
+| **Citation Precision** | > 90% | **100.0%** |
+| **Verified Financial Accuracy** | 100% | **100.0%** |
+| **Critic Flaw Detection (Adversarial)** | 100% | **100.0% (3/3)** |
+| **4-Way Ablation (Naive -> RAG -> Tools -> Full)** | Progressive | **0.0% -> 50.0% -> 83.3% -> 100.0%** |
 
 ---
 
@@ -138,5 +97,5 @@ uvicorn src.api.main:app --reload --port 8000
 ```bash
 docker-compose up --build
 ```
-- API will be accessible at: `http://localhost:8000/docs`
-- Streamlit Dashboard at: `http://localhost:8501`
+- API Docs: `http://localhost:8000/docs`
+- Streamlit Dashboard: `http://localhost:8501`

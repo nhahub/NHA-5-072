@@ -1,430 +1,805 @@
+import json
 import sys
 from pathlib import Path
+from typing import Any, cast
 
-# Ensure workspace root is always in sys.path
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-import streamlit as st
+import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
-import pandas as pd
-from typing import cast
-from datetime import datetime
+import streamlit as st
 
-from src.models.state import GraphState
-try:
-    from src.models.research import UserPreferences, InvestmentGoal
-except ImportError:
-    from typing import Literal
-    from src.models.research import UserPreferences  # type: ignore
-    InvestmentGoal = Literal["capital_growth", "rental_yield", "personal_use", "balanced"]  # type: ignore
+from src.agents.critic import CriticAgent
+from src.agents.writer import WriterAgent
+from src.engine.installments import calculate_installment_schedule
+from src.engine.macro import get_macro_context, load_macro_data
+from src.engine.roi import estimate_roi
+from src.engine.scenarios import run_scenario_analysis
+from src.engine.valuation import estimate_property_fair_value
 from src.graph.workflow import build_workflow
-from src.tools.property_search import PropertySearchTool, PropertySearchParams
-from src.tools.installment_calc import InstallmentCalcTool, InstallmentCalcParams
-from src.tools.roi_estimator import ROIEstimatorTool, ROIEstimatorParams
-from src.tools.scenario_analyzer import ScenarioAnalyzerTool, ScenarioAnalyzerParams
-from src.tools.web_search import WebSearchTool, WebSearchParams
-from src.tools.web_scraper import WebScraperTool, WebScraperParams
+from src.models.property import PropertyListing
+from src.models.report import FinalReport
+from src.models.research import InvestmentGoal, RiskTolerance, UserPreferences
+from src.models.state import GraphState
+from src.tools.property_search import PropertySearchParams, PropertySearchTool
+from src.tools.web_scraper import WebScraperParams, WebScraperTool
+from src.tools.web_search import WebSearchParams, WebSearchTool
 
-# Page Configuration
 st.set_page_config(
-    page_title="Atlas AQAR | Real-Estate Research Intelligence",
-    page_icon="🏛️",
+    page_title="Atlas AQAR | Real Estate Investment Intelligence",
+    page_icon=":material/account_balance:",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
-# Custom Styling
-st.markdown("""
-<style>
-    .main-title {
-        font-size: 2.2rem;
-        font-weight: 800;
-        color: #1E3A8A;
-        margin-bottom: 0.2rem;
-    }
-    .sub-title {
-        font-size: 1.05rem;
-        color: #4B5563;
-        margin-bottom: 1.5rem;
-    }
-    .metric-card {
-        background: linear-gradient(135deg, #F9FAFB, #F3F4F6);
-        border: 1px solid #E5E7EB;
-        border-radius: 10px;
-        padding: 16px;
-        margin-bottom: 12px;
-    }
-    .agent-pill {
-        display: inline-block;
-        padding: 4px 10px;
-        border-radius: 9999px;
-        font-size: 0.8rem;
-        font-weight: 600;
-        margin-right: 6px;
-        background-color: #E0E7FF;
-        color: #3730A3;
-    }
-    .evidence-badge {
-        background-color: #ECFDF5;
-        color: #065F46;
-        border: 1px solid #A7F3D0;
-        padding: 2px 8px;
-        border-radius: 6px;
-        font-family: monospace;
-        font-weight: bold;
-    }
-</style>
-""", unsafe_allow_html=True)
 
-# State initialization
-if "workflow" not in st.session_state:
-    st.session_state.workflow = build_workflow()
+@st.cache_resource
+def get_workflow() -> Any:
+    return build_workflow()
+
+
+@st.cache_resource
+def get_writer_and_critic() -> tuple[WriterAgent, CriticAgent]:
+    return WriterAgent(), CriticAgent()
+
+
+@st.cache_data(ttl=300)
+def load_catalog_dataframe() -> pd.DataFrame:
+    res = PropertySearchTool().execute(PropertySearchParams(max_results=100))
+    if res.success and res.data:
+        return pd.DataFrame(res.data)
+    return pd.DataFrame()
+
+
+@st.cache_data(ttl=300)
+def load_macro_benchmarks() -> dict[str, Any]:
+    return load_macro_data()
+
+
+@st.cache_data(ttl=120)
+def load_eval_artifacts() -> tuple[dict[str, Any] | None, list[dict[str, Any]] | None]:
+    eval_path = ROOT_DIR / "docs" / "evaluation_report.json"
+    abl_path = ROOT_DIR / "docs" / "ablation_report.json"
+    eval_data = json.loads(eval_path.read_text(encoding="utf-8")) if eval_path.exists() else None
+    abl_data = json.loads(abl_path.read_text(encoding="utf-8")) if abl_path.exists() else None
+    return eval_data, abl_data
+
+
+def _render_report_markdown(report: FinalReport) -> str:
+    lines = [
+        f"# Atlas AQAR Investment Intelligence Report ({report.report_id})",
+        f"**Query:** {report.query}",
+        f"**Generated:** {report.generated_at.strftime('%Y-%m-%d %H:%M UTC')} | **Human Edited:** {report.human_edited}",
+        "",
+    ]
+    for sec in report.sections:
+        lines.append(f"## {sec.title}")
+        lines.append(sec.content)
+        lines.append("")
+    return "\n".join(lines)
+
+
+# Initialize session state cleanly
 if "last_state" not in st.session_state:
     st.session_state.last_state = None
+if "query_text" not in st.session_state:
+    st.session_state.query_text = (
+        "Where should I invest up to 15M EGP in New Cairo? Compare front-loaded cash vs balanced vs back-loaded leveraged strategies."
+    )
+if "hitl_edit_mode" not in st.session_state:
+    st.session_state.hitl_edit_mode = False
 
-# Sidebar Navigation
-st.sidebar.image("https://img.icons8.com/fluency/96/real-estate.png", width=64)
-st.sidebar.title("Atlas AQAR")
-st.sidebar.caption("Agentic Research & Investment System")
-page = st.sidebar.radio(
-    "Navigation",
-    ["🔍 Research Console", "🏘️ Property Discovery", "💰 Financial Intelligence", "📋 Evidence Arsenal", "🌐 Live Web & Scraper", "📊 System Observability"]
-)
+# Sidebar: Navigation & Global Investor Profile Only
+with st.sidebar:
+    st.markdown("## :material/account_balance: Atlas AQAR")
+    st.caption("Bounded multi-agent real estate intelligence")
 
-st.sidebar.divider()
-st.sidebar.subheader("Quick Configuration")
-budget_max = st.sidebar.number_input("Budget Ceiling (EGP)", min_value=1_000_000, max_value=100_000_000, value=15_000_000, step=500_000)
-pref_location = st.sidebar.selectbox("Target Location", ["Any Location", "New Cairo", "Sheikh Zayed", "New Administrative Capital", "Mostakbal City", "North Coast"])
-investment_goal = cast(
-    InvestmentGoal,
-    st.sidebar.selectbox("Primary Objective", ["balanced", "capital_growth", "rental_yield", "personal_use"])
-)
-holding_years = st.sidebar.slider("Holding Period (Years)", 1, 15, 5)
+    page = st.radio(
+        "Workspace",
+        [
+            ":material/search_insights: Research & advisor",
+            ":material/home_work: Valuation & property lab",
+            ":material/monitoring: Strategy & financial studio",
+            ":material/public: Macro & web intelligence",
+            ":material/fact_check: Evidence & critic audit",
+            ":material/analytics: Benchmarks & RAGAS",
+        ],
+    )
 
-# ---------------- PAGE 1: RESEARCH CONSOLE ----------------
-if page == "🔍 Research Console":
-    st.markdown('<div class="main-title">🏛️ Atlas AQAR Research Console</div>', unsafe_allow_html=True)
-    st.markdown('<div class="sub-title">Autonomous task decomposition, evidence foraging, deterministic financial modeling, and critique.</div>', unsafe_allow_html=True)
+    st.subheader("Investor profile", anchor=False)
+    budget_max = st.number_input(
+        "Budget ceiling (EGP)",
+        min_value=500_000,
+        max_value=100_000_000,
+        value=15_000_000,
+        step=500_000,
+    )
+    avail_dp = st.number_input(
+        "Available down payment (EGP)",
+        min_value=100_000,
+        max_value=50_000_000,
+        value=2_000_000,
+        step=100_000,
+    )
+    monthly_cap = st.number_input(
+        "Monthly installment capacity (EGP)",
+        min_value=10_000,
+        max_value=2_000_000,
+        value=130_000,
+        step=10_000,
+    )
+    pref_location = st.selectbox(
+        "Target location",
+        [
+            "Any location",
+            "New Cairo",
+            "Sheikh Zayed",
+            "6th of October",
+            "New Administrative Capital",
+            "Mostakbal City",
+            "North Coast",
+        ],
+    )
+    investment_goal = cast(
+        InvestmentGoal,
+        st.selectbox("Objective", ["balanced", "capital_growth", "rental_yield", "personal_use"]),
+    )
+    risk_tolerance = cast(
+        RiskTolerance,
+        st.selectbox("Risk tolerance", ["moderate", "conservative", "aggressive"]),
+    )
+    holding_years = st.slider("Holding horizon (years)", 2, 15, 5)
 
-    default_prompt = "Find me a 3-bedroom apartment in New Cairo under 15M EGP with a 7 to 8-year payment plan and calculate projected 5-year ROI."
-    query = st.text_area("Investment Research Inquiry:", value=default_prompt, height=90)
 
-    col1, col2 = st.columns([1, 4])
-    with col1:
-        start_btn = st.button("🚀 Launch Autonomous Research", type="primary", use_container_width=True)
+# ==============================================================================
+# VIEW 1: RESEARCH & INVESTMENT ADVISOR CONSOLE
+# ==============================================================================
+if page.startswith(":material/search_insights:"):
+    st.title("Research & investment advisor console", anchor=False)
+    st.caption(
+        "Bounded LangGraph execution with hedonic valuation, macro FX/CBE benchmarking, "
+        "multi-strategy payment ranking, 7-point Critic verification, and Human-in-the-Loop report editing."
+    )
 
-    if start_btn and query.strip():
-        with st.spinner("Executing bounded multi-agent LangGraph workflow..."):
+    presets = {
+        "Multi-strategy advisor (New Cairo)": "Where should I invest up to 15M EGP in New Cairo? Compare front-loaded cash vs balanced vs back-loaded leveraged strategies.",
+        "Unit valuation check (Overpriced trap)": "I found a 160 sqm 3-bedroom semi-finished apartment in New Cairo asking 19 million EGP — is this a fair price or overpriced?",
+        "Coastal Ras El Hekma yields": "Look for a 2-bedroom chalet in North Coast under 13M EGP and assess Ras El Hekma rental yields vs bank CDs.",
+        "Impossible constraint guardrail": "Find me a beachfront palace in downtown Cairo overlooking the Mediterranean for under 50,000 EGP.",
+    }
+    st.caption("Quick-load benchmark scenarios:")
+    with st.container(horizontal=True):
+        for idx, (label, prompt_val) in enumerate(presets.items()):
+            if st.button(label, key=f"preset_btn_{idx}", type="secondary"):
+                st.session_state.query_text = prompt_val
+
+    with st.form("research_form", border=True):
+        query = st.text_area(
+            "Research, valuation, or investment advisory prompt",
+            value=st.session_state.query_text,
+            height=90,
+        )
+        with st.container(horizontal=True, vertical_alignment="center"):
+            submitted = st.form_submit_button("Launch autonomous pipeline", type="primary", icon=":material/play_arrow:")
+            st.caption("Pipeline: Planner -> Researcher -> Valuation & Financial Advisor -> Writer -> 7-Point Critic")
+
+    if submitted and query.strip():
+        st.session_state.query_text = query
+        with st.status("Running bounded multi-agent LangGraph pipeline...", expanded=True) as status:
+            st.write("1. Planner decomposing constraints & query intent...")
             prefs = UserPreferences(
                 budget_max=float(budget_max),
-                preferred_locations=[pref_location] if pref_location != "Any Location" else ["New Cairo"],
+                available_down_payment=float(avail_dp),
+                monthly_installment_capacity=float(monthly_cap),
+                preferred_locations=[pref_location] if pref_location != "Any location" else [],
                 investment_goal=investment_goal,
+                risk_tolerance=risk_tolerance,
                 holding_period_years=holding_years,
             )
-            init_state = GraphState(
-                user_query=query,
-                user_preferences=prefs,
+            init_state = GraphState(user_query=query, user_preferences=prefs)
+            st.write("2. Researcher gathering catalog, developer solvency, RAG, and macro benchmarks...")
+            st.write("3. Analyzer running hedonic valuation, leveraged IRR, and 3-strategy comparisons...")
+            result = get_workflow().invoke(init_state)
+            state = GraphState(**result) if isinstance(result, dict) else result
+            st.session_state.last_state = state
+            st.write("4. Writer synthesizing 9-section brief & Critic executing 7-point audit...")
+            status.update(
+                label=f"Pipeline finished ({state.phase.value.upper()}) with {len(state.evidence_arsenal.records)} evidence records.",
+                state="complete" if state.phase.value == "complete" else "error",
             )
-            result = st.session_state.workflow.invoke(init_state)
-            if isinstance(result, dict):
-                st.session_state.last_state = GraphState(**result)
-            else:
-                st.session_state.last_state = result
-            st.success("Research completed successfully!")
 
     if st.session_state.last_state:
         state: GraphState = st.session_state.last_state
-        st.divider()
 
-        # Top KPI Metrics
-        m1, m2, m3, m4 = st.columns(4)
-        m1.metric("Workflow Phase", state.phase.value.upper())
-        m2.metric("Evidence Records", len(state.evidence_arsenal.records))
-        m3.metric("Properties Discovered", len(state.property_results))
-        score_val = f"{state.critique.overall_score * 100:.0f}%" if state.critique else "100%"
-        m4.metric("Critic Quality Score", score_val)
+        with st.container(horizontal=True):
+            st.metric("Workflow phase", state.phase.value.replace("_", " ").title(), border=True, icon=":material/route:")
+            st.metric("Query intent", state.query_intent.replace("_", " ").title(), border=True, icon=":material/target:")
+            st.metric("Evidence records", len(state.evidence_arsenal.records), border=True, icon=":material/inventory_2:")
+            st.metric("Properties matched", len(state.property_results), border=True, icon=":material/apartment:")
+            critic_pct = f"{state.critique.overall_score * 100:.0f}%" if state.critique else "N/A"
+            st.metric("Critic score", critic_pct, border=True, icon=":material/verified:")
 
-        # Tabbed Results View
-        t_report, t_plan, t_trajectory, t_critique = st.tabs(["📑 Verified Report", "🗺️ Research Plan", "🔄 Agent Trajectory", "🧐 Critic Verification"])
+        tab_rep, tab_adv, tab_plan, tab_crit = st.tabs([
+            ":material/description: Verified 9-section report (HITL)",
+            ":material/trending_up: Advisory & wealth projections",
+            ":material/account_tree: Plan & trajectory",
+            ":material/gavel: 7-point critic audit",
+        ])
 
-        with t_report:
+        with tab_rep:
             if state.final_report:
-                st.subheader(f"Investment Advisory Report: {state.final_report.report_id}")
-                st.caption(f"Generated at: {state.final_report.generated_at.strftime('%Y-%m-%d %H:%M:%S UTC')}")
-                for sec in state.final_report.sections:
-                    with st.expander(sec.title, expanded=(sec.section_type in ("executive_summary", "property_findings", "financial_analysis"))):
-                        st.markdown(sec.content)
-                        if sec.cited_claims:
-                            st.caption("Verifiable Claim Grounding:")
-                            for c in sec.cited_claims:
-                                badges = " ".join([f"`{eid}`" for eid in c.evidence_ids])
-                                st.markdown(f"- *{c.claim_text}* → Supported by: {badges}")
-            else:
-                st.info("No report generated yet.")
+                with st.container(horizontal=True, vertical_alignment="center"):
+                    st.subheader(f"Report {state.final_report.report_id}", anchor=False)
+                    if state.final_report.human_edited:
+                        st.badge("Human edited", icon=":material/edit:", color="orange")
+                    if state.critique and state.critique.verdict == "accept":
+                        st.badge("Critic verified", icon=":material/check_circle:", color="green")
+                    elif state.critique:
+                        st.badge(state.critique.verdict.replace("_", " ").title(), icon=":material/info:", color="blue")
 
-        with t_plan:
-            if state.research_plan:
-                st.write(f"**Interpreted Intent:** {state.research_plan.interpreted_intent}")
-                st.write(f"**Extracted Constraints:** `{state.research_plan.constraints_extracted}`")
-                st.write("**Decomposed Research Tasks:**")
-                for t in state.research_plan.tasks:
-                    st.markdown(f"- **[{t.task_id}]** `{t.task_type}` (Priority {t.priority}): {t.description} — Status: `{t.status}`")
+                    edit_mode_val = st.toggle(
+                        "Enable HITL section editing",
+                        value=st.session_state.hitl_edit_mode,
+                    )
+                    st.session_state.hitl_edit_mode = edit_mode_val
 
-        with t_trajectory:
-            st.write("Step-by-step agentic execution path:")
-            for step in state.agent_trajectory:
-                st.markdown(f"`{step.get('phase', 'agent').upper()}`: {step}")
+                with st.container(horizontal=True):
+                    md_export = _render_report_markdown(state.final_report)
+                    st.download_button(
+                        "Download Markdown",
+                        data=md_export,
+                        file_name=f"{state.final_report.report_id}.md",
+                        mime="text/markdown",
+                        icon=":material/download:",
+                    )
+                    st.download_button(
+                        "Download JSON audit",
+                        data=state.final_report.model_dump_json(indent=2),
+                        file_name=f"{state.final_report.report_id}.json",
+                        mime="application/json",
+                        icon=":material/data_object:",
+                    )
 
-        with t_critique:
-            if state.critique:
-                st.write(f"**Verdict:** `{state.critique.verdict}` (Score: {state.critique.overall_score * 100:.1f}%)")
-                st.write(f"**Summary:** {state.critique.summary}")
-                col_c1, col_c2, col_c3 = st.columns(3)
-                col_c1.metric("Citation Precision", f"{state.critique.citation_precision_pct}%")
-                col_c2.metric("Evidence Coverage", f"{state.critique.evidence_coverage_pct}%")
-                col_c3.metric("Financial Accuracy", f"{state.critique.financial_accuracy_pct}%")
-                if state.critique.issues:
-                    st.write("**Issues Audit Log:**")
-                    for iss in state.critique.issues:
-                        st.warning(f"[{iss.severity.upper()}] {iss.category}: {iss.description} (Action: {iss.suggested_action})")
+                if st.session_state.hitl_edit_mode:
+                    st.caption("Edit any section below and re-run the 7-point Critic verification on your revised report.")
+                    edited_map: dict[str, str] = {}
+                    with st.form("hitl_editor_form", border=True):
+                        for sec in state.final_report.sections:
+                            if sec.section_type == "evidence_citations":
+                                continue
+                            edited_map[sec.section_type] = st.text_area(
+                                sec.title,
+                                value=sec.content,
+                                height=130,
+                                key=f"edit_{sec.section_type}",
+                            )
+                        apply_hitl = st.form_submit_button("Save edits & re-verify with Critic", type="primary", icon=":material/verified_user:")
 
-# ---------------- PAGE 2: PROPERTY DISCOVERY ----------------
-elif page == "🏘️ Property Discovery":
-    st.markdown('<div class="main-title">🏘️ Property Discovery & Comparative Matrix</div>', unsafe_allow_html=True)
-    st.markdown('<div class="sub-title">Explore verified real-estate project inventory and specs across East and West Cairo.</div>', unsafe_allow_html=True)
+                    if apply_hitl:
+                        writer_ag, critic_ag = get_writer_and_critic()
+                        state.human_edits.update(edited_map)
+                        new_draft = writer_ag.write_draft(
+                            query=state.user_query,
+                            plan=state.research_plan,
+                            arsenal=state.evidence_arsenal,
+                            properties=state.property_results,
+                            financials=state.financial_results,
+                            preferences=state.user_preferences,
+                            draft_number=(state.draft_report.draft_number + 1) if state.draft_report else 2,
+                            valuations=state.valuation_results,
+                            macro_context=state.macro_context,
+                            advisory_result=state.advisory_result,
+                            human_edits=state.human_edits,
+                        )
+                        state.draft_report = new_draft
+                        if state.research_plan:
+                            state.critique = critic_ag.critique(
+                                draft=new_draft,
+                                arsenal=state.evidence_arsenal,
+                                plan=state.research_plan,
+                                preferences=state.user_preferences,
+                                properties=state.property_results,
+                                financial_results=state.financial_results,
+                                valuation_results=state.valuation_results,
+                                advisory_result=state.advisory_result,
+                            )
+                            state.critique_history.append(state.critique)
+                        state.final_report = FinalReport(
+                            report_id=state.final_report.report_id,
+                            query=state.final_report.query,
+                            sections=new_draft.sections,
+                            evidence_arsenal=state.evidence_arsenal,
+                            human_edited=True,
+                            metadata={
+                                **state.final_report.metadata,
+                                "human_edited": True,
+                                "critic_score": state.critique.overall_score if state.critique else 1.0,
+                            },
+                        )
+                        st.session_state.last_state = state
+                        st.toast("Edits saved and re-verified by Critic!", icon=":material/check_circle:")
+                        st.rerun()
+                else:
+                    for sec in state.final_report.sections:
+                        expanded_default = sec.section_type in ("executive_summary", "property_findings", "financial_analysis", "final_synthesis")
+                        with st.expander(sec.title, expanded=expanded_default):
+                            if sec.human_edited:
+                                st.badge("Edited by reviewer", icon=":material/edit:", color="orange")
+                            st.markdown(sec.content)
+                            if sec.cited_claims:
+                                for c in sec.cited_claims:
+                                    badges = " ".join([f":green-badge[{eid}]" for eid in c.evidence_ids])
+                                    st.markdown(f"- *{c.claim_text}* — {badges}")
 
-    tool = PropertySearchTool()
-    search_params = PropertySearchParams(max_results=20)
-    res = tool.execute(search_params)
+        with tab_adv:
+            if state.valuation_results:
+                val = state.valuation_results[0]
+                with st.container(border=True):
+                    st.subheader("Target unit valuation assessment", anchor=False)
+                    with st.container(horizontal=True):
+                        st.metric("Predicted fair value", f"{val.predicted_fair_price_egp:,.0f} EGP", border=True)
+                        st.metric("Fair price / sqm", f"{val.predicted_price_per_sqm:,.0f} EGP", border=True)
+                        st.metric("Cash NPV equivalent", f"{val.npv_cash_equivalent_egp:,.0f} EGP", border=True)
+                        if val.over_under_pct is not None:
+                            st.metric("Asking vs fair", f"{val.over_under_pct:+.1f}%", delta=val.deal_verdict.replace("_", " ").title(), delta_color="inverse", border=True)
+                    st.write(val.explanation)
 
-    if res.success and res.data:
-        df = pd.DataFrame(res.data)
-        st.dataframe(
-            df[["project_name", "developer_name", "location", "property_type", "area_sqm", "bedrooms", "price", "delivery_date"]],
-            use_container_width=True
-        )
+            if state.advisory_result and state.advisory_result.recommended_options:
+                adv = state.advisory_result
+                st.success(adv.primary_recommendation_summary, icon=":material/recommend:")
+                st.caption(adv.macro_guidance)
 
-        col1, col2 = st.columns(2)
-        with col1:
-            fig_price = px.bar(df, x="project_name", y="price", color="location", title="Property Price Comparison (EGP)")
-            st.plotly_chart(fig_price, use_container_width=True)
-        with col2:
-            fig_sqm = px.scatter(df, x="area_sqm", y="price", size="bedrooms", color="developer_name", hover_name="project_name", title="Price vs. Area (sqm)")
-            st.plotly_chart(fig_sqm, use_container_width=True)
-
-# ---------------- PAGE 3: FINANCIAL INTELLIGENCE ----------------
-elif page == "💰 Financial Intelligence":
-    st.markdown('<div class="main-title">💰 Deterministic Financial Modeling</div>', unsafe_allow_html=True)
-    st.markdown('<div class="sub-title">Mathematical installment schedules, ROI projections, and sensitivity analysis.</div>', unsafe_allow_html=True)
-
-    col1, col2 = st.columns([1, 2])
-    with col1:
-        st.subheader("Plan Parameters")
-        p_price = st.number_input("Unit Total Price (EGP)", value=12_000_000, step=500_000)
-        p_dp = st.slider("Down Payment %", 5, 40, 10)
-        p_years = st.slider("Installment Horizon (Years)", 3, 12, 7)
-        p_freq = st.selectbox("Frequency", ["quarterly", "monthly", "semi_annual", "annual"])
-        p_apprec = st.slider("Expected Annual Appreciation %", 5, 25, 12) / 100.0
-        p_yield = st.slider("Gross Rental Yield %", 3, 15, 7) / 100.0
-
-        calc_btn = st.button("Calculate Schedules", type="primary", use_container_width=True)
-
-    with col2:
-        inst_tool = InstallmentCalcTool()
-        roi_tool = ROIEstimatorTool()
-        scenario_tool = ScenarioAnalyzerTool()
-
-        inst_res = inst_tool.run(
-            total_price=float(p_price),
-            down_payment_pct=float(p_dp),
-            duration_years=float(p_years),
-            frequency=p_freq,
-        )
-
-        roi_res = roi_tool.run(
-            purchase_price=float(p_price),
-            holding_period_years=5,
-            annual_appreciation_rate=p_apprec,
-            annual_rental_yield_rate=p_yield,
-        )
-
-        sc_res = scenario_tool.run(
-            purchase_price=float(p_price),
-            base_appreciation_rate=p_apprec,
-            base_rental_yield=p_yield,
-            holding_period_years=5,
-        )
-
-        if inst_res.success:
-            st.subheader("Installment Summary")
-            data = inst_res.data
-            k1, k2, k3 = st.columns(3)
-            k1.metric("Down Payment", f"{data['down_payment']:,.0f} EGP")
-            k2.metric("Periodic Payment", f"{data['installment_amount']:,.0f} EGP")
-            k3.metric("Total Payments", f"{data['total_paid']:,.0f} EGP")
-
-            # Plot schedule
-            sched_df = pd.DataFrame(data["schedule"])
-            if not sched_df.empty:
-                fig_sched = go.Figure()
-                fig_sched.add_trace(go.Scatter(x=sched_df["due_month"], y=sched_df["cumulative_paid"], mode='lines+markers', name='Cumulative Paid'))
-                fig_sched.add_trace(go.Scatter(x=sched_df["due_month"], y=sched_df["remaining_balance"], mode='lines', name='Remaining Balance'))
-                fig_sched.update_layout(title="Installment Amortization Timeline (Months)", xaxis_title="Month", yaxis_title="EGP")
-                st.plotly_chart(fig_sched, use_container_width=True)
-
-        if roi_res.success:
-            st.subheader("5-Year ROI & Sensitivity Scenarios")
-            r_data = roi_res.data
-            r1, r2, r3 = st.columns(3)
-            r1.metric("Projected Exit Value", f"{r_data['projected_exit_value']:,.0f} EGP")
-            r2.metric("Cumulative Gain", f"{r_data['cumulative_capital_gain']:,.0f} EGP")
-            r3.metric("Total Net ROI", f"{r_data['total_roi_percentage']:.1f}%")
-
-            if sc_res.success:
-                sc_df = pd.DataFrame([
+                opt_rows = [
                     {
-                        "Scenario": s["scenario_name"],
-                        "Projected Value": s["financial_outcome"]["projected_exit_value"],
-                        "Total Return": s["financial_outcome"]["total_return_amount"],
-                        "ROI %": s["financial_outcome"]["total_roi_percentage"],
-                        "Delta vs Base": f"{s['comparison_to_base_delta_pct']:+.1f}%"
+                        "Rank": opt.rank,
+                        "Project": opt.project_name,
+                        "Developer": opt.developer_name,
+                        "Rating": opt.developer_rating,
+                        "Location": opt.location,
+                        "Price (EGP)": opt.price_egp,
+                        "Fair Value Gap %": opt.fair_value_gap_pct,
+                        "Best Strategy": opt.recommended_strategy.strategy_name,
+                        "Leveraged IRR %": opt.recommended_strategy.leveraged_irr_pct,
+                        "Affordability": opt.recommended_strategy.affordability_status,
+                        "Score": opt.composite_score,
                     }
-                    for s in sc_res.data
-                ])
-                st.table(sc_df)
+                    for opt in adv.recommended_options
+                ]
+                st.dataframe(
+                    pd.DataFrame(opt_rows),
+                    hide_index=True,
+                    column_config={
+                        "Price (EGP)": st.column_config.NumberColumn(format="%,.0f"),
+                        "Fair Value Gap %": st.column_config.NumberColumn(format="%+.1f%%"),
+                        "Leveraged IRR %": st.column_config.NumberColumn(format="%.1f%%"),
+                        "Score": st.column_config.ProgressColumn(min_value=0, max_value=100, format="%.1f"),
+                    },
+                    alt="Ranked property and payment strategy recommendations",
+                )
 
-# ---------------- PAGE 4: EVIDENCE ARSENAL ----------------
-elif page == "📋 Evidence Arsenal":
-    st.markdown('<div class="main-title">📋 Evidence Arsenal & Verification Audit</div>', unsafe_allow_html=True)
-    st.markdown('<div class="sub-title">Inspect raw evidence records, provenance references, and confidence metrics.</div>', unsafe_allow_html=True)
+                top_opt = adv.recommended_options[0]
+                if top_opt.yearly_projection:
+                    proj_df = pd.DataFrame(top_opt.yearly_projection)
+                    fig_w = go.Figure()
+                    fig_w.add_trace(go.Scatter(x=proj_df["year"], y=proj_df["total_nominal_wealth_egp"], mode="lines+markers", name="Real estate total nominal wealth"))
+                    fig_w.add_trace(go.Scatter(x=proj_df["year"], y=proj_df["real_inflation_adjusted_wealth_egp"], mode="lines+markers", name="Real (CPI-adjusted) wealth"))
+                    fig_w.add_trace(go.Scatter(x=proj_df["year"], y=proj_df["bank_cd_alternative_egp"], mode="lines", line=dict(dash="dash"), name="Bank CD benchmark"))
+                    fig_w.update_layout(title=f"Multi-year wealth projection: {top_opt.project_name}", xaxis_title="Year", yaxis_title="EGP")
+                    st.plotly_chart(fig_w, width="stretch", alt=f"Multi-year wealth projection comparing {top_opt.project_name} against CPI and Bank CDs")
+            else:
+                st.caption("Run a property search, valuation, or advisory query to view strategy rankings and wealth curves.")
+
+        with tab_plan:
+            if state.research_plan:
+                st.markdown(f"**Interpreted intent:** {state.research_plan.interpreted_intent}")
+                st.json(state.research_plan.constraints_extracted)
+                task_rows = [
+                    {
+                        "Task": t.task_id,
+                        "Type": t.task_type,
+                        "Priority": t.priority,
+                        "Status": t.status,
+                        "Summary": t.result_summary or t.description,
+                    }
+                    for t in state.research_plan.tasks
+                ]
+                st.dataframe(pd.DataFrame(task_rows), hide_index=True, alt="Decomposed research tasks and status")
+            st.subheader("Agent execution trajectory", anchor=False)
+            st.dataframe(pd.DataFrame(state.agent_trajectory), hide_index=True, alt="Chronological agent node execution log")
+
+        with tab_crit:
+            if state.critique:
+                c = state.critique
+                with st.container(horizontal=True):
+                    st.metric("Verdict", c.verdict.replace("_", " ").upper(), border=True)
+                    st.metric("Citation precision", f"{c.citation_precision_pct:.1f}%", border=True)
+                    st.metric("Financial accuracy", f"{c.financial_accuracy_pct:.1f}%", border=True)
+                    st.metric("Unsupported claims", f"{c.unsupported_claim_rate_pct:.1f}%", border=True)
+                    st.metric("Evidence coverage", f"{c.evidence_coverage_pct:.1f}%", border=True)
+
+                st.write(c.summary)
+                if c.checks_passed:
+                    check_rows = [
+                        {"Audit check": k.replace("_", " ").title(), "Result": "PASS" if v else "FLAGGED"}
+                        for k, v in c.checks_passed.items()
+                    ]
+                    st.dataframe(pd.DataFrame(check_rows), hide_index=True, alt="7-point Critic verification checklist results")
+
+                if c.issues:
+                    for iss in c.issues:
+                        st.warning(f"[{iss.severity.upper()}] {iss.category}: {iss.description} -> {iss.suggested_action}", icon=":material/warning:")
+
+
+# ==============================================================================
+# VIEW 2: PROPERTY VALUATION & DISCOVERY LAB
+# ==============================================================================
+elif page.startswith(":material/home_work:"):
+    st.title("Property valuation & discovery lab", anchor=False)
+    st.caption("Hedonic comparable-sales price predictor, deal fairness evaluator, and 32-property verified Egyptian real estate catalog.")
+
+    with st.container(border=True):
+        st.subheader("Unit fair value predictor & deal evaluator", anchor=False)
+        c1, c2, c3, c4 = st.columns(4)
+        with c1:
+            v_loc = st.selectbox("District", ["New Cairo", "Sheikh Zayed", "6th of October", "New Administrative Capital", "Mostakbal City", "North Coast", "Capital Gardens / East Cairo"])
+            v_type = st.selectbox("Property type", ["apartment", "townhouse", "villa", "duplex", "chalet", "studio"])
+        with c2:
+            v_area = st.number_input("Built-up area (sqm)", min_value=50.0, max_value=1000.0, value=160.0, step=5.0)
+            v_beds = st.number_input("Bedrooms", min_value=1, max_value=8, value=3)
+        with c3:
+            v_fin = st.selectbox("Finishing tier", ["semi_finished", "finished", "core_and_shell"])
+            v_deliv = st.selectbox("Delivery status", ["Ready to Move", "2025", "2026", "2027", "2028"])
+        with c4:
+            v_dev = st.selectbox("Developer (optional)", ["Any / Market Avg", "Emaar Misr", "SODIC", "Talaat Moustafa Group", "Ora Developers", "Palm Hills Developments", "Hyde Park Developments", "Marakez", "La Vista Developments", "Misr Italia"])
+            v_ask = st.number_input("Asking price to test (EGP, 0 = estimate only)", min_value=0.0, max_value=100_000_000.0, value=14_500_000.0, step=250_000.0)
+
+        val_result = estimate_property_fair_value(
+            location=v_loc,
+            property_type=v_type,
+            area_sqm=float(v_area),
+            bedrooms=int(v_beds),
+            finishing=v_fin,
+            delivery_status=v_deliv,
+            developer_name=None if v_dev == "Any / Market Avg" else v_dev,
+            asking_price_egp=float(v_ask) if v_ask > 0 else None,
+        )
+
+        with st.container(horizontal=True):
+            st.metric("Predicted fair price", f"{val_result.predicted_fair_price_egp:,.0f} EGP", border=True, icon=":material/sell:")
+            st.metric("Fair price / sqm", f"{val_result.predicted_price_per_sqm:,.0f} EGP", border=True, icon=":material/square_foot:")
+            st.metric("Confidence band", f"{val_result.valuation_low_egp/1e6:.2f}M - {val_result.valuation_high_egp/1e6:.2f}M", border=True, icon=":material/tune:")
+            st.metric("Cash NPV equivalent", f"{val_result.npv_cash_equivalent_egp:,.0f} EGP", border=True, icon=":material/payments:")
+            if val_result.over_under_pct is not None:
+                st.metric("Deal assessment", val_result.deal_verdict.replace("_", " ").upper(), delta=f"{val_result.over_under_pct:+.1f}% vs fair", delta_color="inverse", border=True)
+
+        st.caption(val_result.explanation)
+
+        if val_result.comparables:
+            comp_df = pd.DataFrame([c.model_dump() for c in val_result.comparables])
+            st.dataframe(
+                comp_df[["project_name", "developer_name", "location", "property_type", "area_sqm", "finishing", "price", "adjusted_price_per_sqm", "similarity_score"]],
+                hide_index=True,
+                column_config={
+                    "price": st.column_config.NumberColumn("Listed price (EGP)", format="%,.0f"),
+                    "adjusted_price_per_sqm": st.column_config.NumberColumn("Normalized EGP/sqm", format="%,.0f"),
+                    "similarity_score": st.column_config.ProgressColumn("Similarity weight", min_value=0, max_value=1, format="%.2f"),
+                },
+                alt="Top weighted comparable properties used in hedonic valuation",
+            )
+
+    st.subheader("Verified property catalog explorer", anchor=False)
+    df_cat = load_catalog_dataframe()
+    if not df_cat.empty:
+        col_f1, col_f2 = st.columns(2)
+        with col_f1:
+            loc_filter = st.multiselect("Filter locations", sorted(df_cat["location"].unique().tolist()), default=[])
+        with col_f2:
+            type_filter = st.multiselect("Filter unit types", sorted(df_cat["property_type"].unique().tolist()), default=[])
+
+        df_view = df_cat.copy()
+        if loc_filter:
+            df_view = df_view[df_view["location"].isin(loc_filter)]
+        if type_filter:
+            df_view = df_view[df_view["property_type"].isin(type_filter)]
+
+        st.dataframe(
+            df_view[["project_name", "developer_name", "location", "property_type", "area_sqm", "bedrooms", "finishing", "price", "price_per_sqm", "delivery_date"]],
+            hide_index=True,
+            column_config={
+                "price": st.column_config.NumberColumn("Price (EGP)", format="%,.0f"),
+                "price_per_sqm": st.column_config.NumberColumn("EGP/sqm", format="%,.0f"),
+            },
+            alt="Filtered verified Egyptian real estate catalog",
+        )
+
+        fig_scatter = px.scatter(
+            df_view,
+            x="area_sqm",
+            y="price",
+            color="location",
+            size="price_per_sqm",
+            hover_name="project_name",
+            hover_data=["developer_name", "finishing", "delivery_date"],
+            title="Price vs built-up area across verified developments",
+        )
+        st.plotly_chart(fig_scatter, width="stretch", alt="Scatter plot comparing property price against area across Cairo and North Coast")
+
+
+# ==============================================================================
+# VIEW 3: STRATEGY & FINANCIAL STUDIO
+# ==============================================================================
+elif page.startswith(":material/monitoring:"):
+    st.title("Multi-strategy financial & ROI studio", anchor=False)
+    st.caption("Compare Front-Loaded Cash, Balanced Core, and Back-Loaded Leveraged structures with NPV, IRR, and real CPI-adjusted ROI.")
+
+    c_left, c_right = st.columns([1, 2])
+    with c_left:
+        with st.container(border=True):
+            st.subheader("Deal & macro parameters", anchor=False)
+            s_district = st.selectbox("District macro profile", ["New Cairo", "Sheikh Zayed", "6th of October", "New Administrative Capital", "Mostakbal City", "North Coast"])
+            macro_d = get_macro_context(s_district)
+            s_price = st.number_input("Unit contract price (EGP)", min_value=1_000_000.0, max_value=80_000_000.0, value=12_000_000.0, step=500_000.0)
+            s_dp = st.slider("Down payment (%)", 5, 50, 10)
+            s_years = st.slider("Installment duration (years)", 2, 12, 8)
+            s_freq = st.radio("Frequency", ["quarterly", "monthly", "semi_annual", "annual"], horizontal=True)
+            s_apprec = st.slider("Expected annual appreciation (%)", 5.0, 28.0, float(macro_d.district_nominal_appreciation_pct), 0.5) / 100.0
+            s_yield = st.slider("Gross rental yield (%)", 3.0, 16.0, float(macro_d.district_rental_yield_pct), 0.5) / 100.0
+
+    with c_right:
+        sched = calculate_installment_schedule(
+            total_price=float(s_price),
+            down_payment_pct=float(s_dp),
+            duration_years=float(s_years),
+            installment_frequency=s_freq,  # type: ignore[arg-type]
+        )
+        roi = estimate_roi(
+            purchase_price=float(s_price),
+            holding_period_years=holding_years,
+            annual_appreciation_rate=s_apprec,
+            annual_rental_yield_rate=s_yield,
+            cpi_inflation_rate=macro_d.cpi_inflation_pct / 100.0,
+            egp_depreciation_rate=macro_d.expected_egp_depreciation_pct / 100.0,
+            bank_cd_annual_rate=macro_d.bank_cd_benchmark_pct / 100.0,
+            installment_schedule=sched,
+        )
+        scenarios = run_scenario_analysis(purchase_price=float(s_price), baseline_roi=roi)
+
+        with st.container(horizontal=True):
+            st.metric("Down payment", f"{sched.down_payment:,.0f} EGP", border=True)
+            st.metric("Periodic payment", f"{sched.installment_amount:,.0f} EGP", border=True)
+            st.metric("Economic NPV cost", f"{sched.npv_present_value_egp or sched.total_paid:,.0f} EGP", border=True)
+            st.metric("Leveraged IRR", f"{roi.leveraged_irr_annual_pct or 0:.1f}%/yr", delta=f"{roi.excess_return_vs_cd_pct or 0:+.1f} pp vs CD", border=True)
+            st.metric("Real ROI (CPI-adj.)", f"{roi.inflation_adjusted_real_roi_pct or 0:.1f}%", delta=f"Nominal {roi.total_roi_percentage:.1f}%", border=True)
+
+        # 3-Archetype Payment Comparison on a synthetic PropertyListing
+        from src.engine.advisor import compare_payment_strategies
+        dummy_prop = PropertyListing(
+            property_id="STUDIO_UNIT",
+            project_name="Custom Unit",
+            developer_name="Benchmark Developer",
+            property_type="apartment",
+            location=s_district,
+            area_sqm=160.0,
+            price=float(s_price),
+            price_per_sqm=float(s_price) / 160.0,
+        )
+        prefs_studio = UserPreferences(
+            budget_max=float(budget_max),
+            available_down_payment=float(avail_dp),
+            monthly_installment_capacity=float(monthly_cap),
+            investment_goal=investment_goal,
+            risk_tolerance=risk_tolerance,
+            holding_period_years=holding_years,
+        )
+        strat_list = compare_payment_strategies(dummy_prop, prefs_studio, macro_d)
+        st.subheader("3 payment strategy archetypes", anchor=False)
+        st.dataframe(
+            pd.DataFrame([s.model_dump() for s in strat_list])[[
+                "strategy_name", "down_payment_egp", "monthly_equivalent_egp", "npv_cost_egp",
+                "leveraged_irr_pct", "real_inflation_adjusted_roi_pct", "excess_vs_bank_cd_pct",
+                "affordability_status", "suitability_score",
+            ]],
+            hide_index=True,
+            column_config={
+                "down_payment_egp": st.column_config.NumberColumn("Down payment", format="%,.0f"),
+                "monthly_equivalent_egp": st.column_config.NumberColumn("Monthly eq.", format="%,.0f"),
+                "npv_cost_egp": st.column_config.NumberColumn("NPV cost (EGP)", format="%,.0f"),
+                "leveraged_irr_pct": st.column_config.NumberColumn("IRR %/yr", format="%.1f%%"),
+                "real_inflation_adjusted_roi_pct": st.column_config.NumberColumn("Real ROI %", format="%.1f%%"),
+                "excess_vs_bank_cd_pct": st.column_config.NumberColumn("Spread vs CD", format="%+.1f pp"),
+                "suitability_score": st.column_config.ProgressColumn("Fit score", min_value=0, max_value=100, format="%.1f"),
+            },
+            alt="Comparison of Front-Loaded Cash, Balanced Core, and Back-Loaded Leveraged payment strategies",
+        )
+
+        sched_df = pd.DataFrame([item.model_dump() for item in sched.schedule])
+        if not sched_df.empty:
+            fig_am = go.Figure()
+            fig_am.add_trace(go.Scatter(x=sched_df["due_month"], y=sched_df["cumulative_paid"], mode="lines+markers", name="Cumulative paid"))
+            fig_am.add_trace(go.Scatter(x=sched_df["due_month"], y=sched_df["remaining_balance"], mode="lines", name="Remaining balance"))
+            fig_am.update_layout(title="Amortization timeline (months)", xaxis_title="Month", yaxis_title="EGP")
+            st.plotly_chart(fig_am, width="stretch", alt="Installment amortization timeline showing cumulative payments versus remaining balance")
+
+        sc_df = pd.DataFrame([
+            {
+                "Scenario": sc.scenario_name,
+                "Exit value (EGP)": sc.financial_outcome.projected_exit_value,
+                "Nominal ROI %": sc.financial_outcome.total_roi_percentage,
+                "Real ROI %": sc.financial_outcome.inflation_adjusted_real_roi_pct,
+                "Leveraged IRR %": sc.financial_outcome.leveraged_irr_annual_pct,
+                "Delta vs Base (pp)": sc.comparison_to_base_delta_pct,
+            }
+            for sc in scenarios
+        ])
+        st.subheader("Market sensitivity scenarios", anchor=False)
+        st.dataframe(
+            sc_df,
+            hide_index=True,
+            column_config={
+                "Exit value (EGP)": st.column_config.NumberColumn(format="%,.0f"),
+                "Nominal ROI %": st.column_config.NumberColumn(format="%.1f%%"),
+                "Real ROI %": st.column_config.NumberColumn(format="%.1f%%"),
+                "Leveraged IRR %": st.column_config.NumberColumn(format="%.1f%%"),
+            },
+            alt="Conservative, Base, and High-Growth market sensitivity matrix",
+        )
+
+
+# ==============================================================================
+# VIEW 4: MACRO & WEB INTELLIGENCE
+# ==============================================================================
+elif page.startswith(":material/public:"):
+    st.title("Macroeconomic & live web intelligence", anchor=False)
+    st.caption("Egypt FX, CBE interest rate, Bank CD opportunity cost, CPI inflation, district benchmarks, and live developer web tools.")
+
+    macro_raw = load_macro_benchmarks()
+    nat = macro_raw.get("macro_indicators", {})
+    with st.container(horizontal=True):
+        st.metric("Spot EGP / USD", f"{nat.get('egp_per_usd', 50.5):.1f} EGP", delta=f"-{nat.get('expected_annual_egp_depreciation_vs_usd', 0.09)*100:.1f}%/yr est.", border=True)
+        st.metric("CBE deposit rate", f"{nat.get('cbe_overnight_deposit_rate', 0.2525)*100:.2f}%", border=True)
+        st.metric("Bank CD benchmark", f"{nat.get('bank_cd_benchmark_annual_yield', 0.235)*100:.1f}%", border=True)
+        st.metric("Headline CPI inflation", f"{nat.get('headline_cpi_inflation_annual', 0.165)*100:.1f}%", border=True)
+        st.metric("Construction inflation", f"{nat.get('construction_cost_inflation_annual', 0.185)*100:.1f}%", border=True)
+
+    districts_rows = []
+    for dist_name, d_info in macro_raw.get("district_benchmarks", {}).items():
+        districts_rows.append({
+            "District": dist_name,
+            "Median EGP/sqm": d_info.get("median_price_per_sqm_egp", 0),
+            "Nominal Appreciation %": d_info.get("annual_nominal_appreciation", 0) * 100.0,
+            "Rental Yield %": d_info.get("default_gross_rental_yield", 0) * 100.0,
+            "Liquidity Score": d_info.get("liquidity_score", 0),
+        })
+    if districts_rows:
+        d_df = pd.DataFrame(districts_rows)
+        fig_dist = px.scatter(
+            d_df,
+            x="Median EGP/sqm",
+            y="Nominal Appreciation %",
+            size="Rental Yield %",
+            color="District",
+            text="District",
+            title="District price/sqm vs appreciation & rental yield",
+        )
+        st.plotly_chart(fig_dist, width="stretch", alt="District comparison of median price per sqm, appreciation, and rental yields")
+        st.dataframe(d_df, hide_index=True, alt="Macroeconomic district benchmark summary table")
+
+    tab_ws, tab_sc = st.tabs([":material/travel_explore: Live internet search", ":material/code: Developer web scraper"])
+    with tab_ws:
+        q_web = st.text_input("Market search query", value="Emaar Misr Mivida New Cairo prices 2026")
+        if st.button("Execute live search", type="primary", icon=":material/search:"):
+            s_res = WebSearchTool().execute(WebSearchParams(query=q_web, max_results=3))
+            for item in (s_res.data or []):
+                with st.expander(item.get("title", "Result"), expanded=True):
+                    st.write(item.get("url", ""))
+                    st.write(item.get("content", ""))
+
+    with tab_sc:
+        target_url = st.text_input("Developer URL to scrape", value="https://www.sodic.com")
+        if st.button("Scrape developer portal", type="primary", icon=":material/bug_report:"):
+            sc_res = WebScraperTool().execute(WebScraperParams(url=target_url, extract_financials=True))
+            if sc_res.success and sc_res.data:
+                st.success(sc_res.data.get("title", "Scraped"))
+                st.json(sc_res.data.get("extracted_figures", {}))
+            else:
+                st.warning(sc_res.error_message or "Could not reach external URL in current environment.")
+
+
+# ==============================================================================
+# VIEW 5: EVIDENCE ARSENAL & CRITIC AUDIT
+# ==============================================================================
+elif page.startswith(":material/fact_check:"):
+    st.title("Evidence arsenal & provenance audit", anchor=False)
+    st.caption("Every claim in the 9-section report maps to an immutable, source-attributed EvidenceRecord.")
 
     if st.session_state.last_state and st.session_state.last_state.evidence_arsenal.records:
         records = st.session_state.last_state.evidence_arsenal.records
-        st.write(f"Total Gathered Records: **{len(records)}**")
+        src_types = sorted({r.source_type for r in records})
+        selected_types = st.multiselect("Filter source types", src_types, default=src_types)
+        filtered = [r for r in records if r.source_type in (selected_types or src_types)]
 
         ev_df = pd.DataFrame([
             {
-                "ID": r.evidence_id,
-                "Type": r.source_type,
-                "Source Reference": r.source_reference,
+                "Evidence ID": r.evidence_id,
+                "Task": r.task_id,
+                "Source Type": r.source_type,
+                "Reference": r.source_reference,
                 "Method": r.retrieval_method,
                 "Confidence": r.confidence,
-                "Content Snippet": r.content[:120] + "...",
+                "Content": r.content,
             }
-            for r in records
+            for r in filtered
         ])
-        st.dataframe(ev_df, use_container_width=True)
-
-        selected_id = st.selectbox("Select Evidence Record to Inspect Full Content:", [r.evidence_id for r in records])
-        rec = st.session_state.last_state.evidence_arsenal.get_by_id(selected_id)
-        if rec:
-            st.json(rec.model_dump(mode="json"))
+        st.dataframe(
+            ev_df,
+            hide_index=True,
+            column_config={"Confidence": st.column_config.ProgressColumn(min_value=0, max_value=1, format="%.2f")},
+            alt="Evidence Arsenal provenance table",
+        )
     else:
-        st.info("No research has been executed in the current session. Run a query in the Research Console to populate the Evidence Arsenal.")
+        st.caption("Run a research session in Research & advisor to inspect gathered EvidenceRecords.")
 
-# ---------------- PAGE 5: LIVE WEB & SCRAPER ----------------
-elif page == "🌐 Live Web & Scraper":
-    st.markdown('<div class="main-title">🌐 Live Internet Search & Web Scraping</div>', unsafe_allow_html=True)
-    st.markdown('<div class="sub-title">Query the entire internet for real-estate market data and perform live scraping on developer portals.</div>', unsafe_allow_html=True)
 
-    tab_search, tab_scrape, tab_compare = st.tabs(["🔎 Live Internet Search", "🕷️ Developer Web Scraper", "⚖️ Dynamic Figures Comparison"])
+# ==============================================================================
+# VIEW 6: OBSERVABILITY & BENCHMARKS / RAGAS
+# ==============================================================================
+elif page.startswith(":material/analytics:"):
+    st.title("System observability, RAGAS & ablation hub", anchor=False)
+    st.caption("Measured 30-case benchmark suite, RAGAS metrics, 4-configuration ablation study, and live session telemetry.")
 
-    with tab_search:
-        st.subheader("Search the Entire Internet")
-        st.caption("Gathers live, verifiable market statistics, project launches, and pricing figures across the web.")
-        search_query = st.text_input("Enter any market inquiry or developer question:", value="Emaar Misr Mivida New Cairo prices and installment payment plans 2026")
-        num_res = st.slider("Max search results:", 1, 5, 3)
-        if st.button("🌐 Execute Live Web Search", type="primary"):
-            with st.spinner("Searching the internet in real time..."):
-                web_tool = WebSearchTool()
-                s_res = web_tool.execute(WebSearchParams(query=search_query, max_results=num_res))
-                if s_res.success and isinstance(s_res.data, list) and s_res.data:
-                    st.success(f"Discovered {len(s_res.data)} reliable live internet results!")
-                    for item in s_res.data:
-                        with st.expander(f"🔗 {item.get('title', 'Result')}", expanded=True):
-                            st.write(f"**URL:** [{item.get('url')}]({item.get('url')})")
-                            st.write(item.get("content", ""))
-                else:
-                    st.warning("No search results returned.")
+    eval_data, abl_data = load_eval_artifacts()
+    if eval_data:
+        st.subheader("Measured 30-case benchmark & RAGAS gates", anchor=False)
+        with st.container(horizontal=True):
+            st.metric("Benchmark pass rate", f"{eval_data['task_completion_rate_pct']:.1f}%", delta=f"{eval_data['passed_cases']}/{eval_data['total_cases']} cases", border=True)
+            st.metric("RAGAS faithfulness", f"{eval_data['avg_faithfulness']:.3f}", border=True)
+            st.metric("RAGAS context precision", f"{eval_data['avg_context_precision']:.3f}", border=True)
+            st.metric("RAGAS answer relevance", f"{eval_data['avg_answer_relevance']:.3f}", border=True)
+            st.metric("Verified financial accuracy", f"{eval_data['avg_financial_accuracy_pct']:.1f}%", border=True)
+            st.metric("Critic flaw detection", f"{eval_data['critic_adversarial_efficacy']['detection_rate_pct']:.0f}%", border=True)
 
-    with tab_scrape:
-        st.subheader("Developer & Project Web Scraper")
-        st.caption("Extracts real-time prices, specifications, and payment structures directly from developer websites.")
-        preset_urls = [
-            "https://www.sodic.com",
-            "https://www.palmhillsdevelopments.com",
-            "Custom URL",
-        ]
-        choice = st.selectbox("Select preset or custom URL:", preset_urls)
-        if choice == "Custom URL":
-            target_url = st.text_input("Target URL to scrape:", value="https://www.sodic.com")
-        else:
-            target_url = choice
+        cases_df = pd.DataFrame(eval_data.get("cases", []))
+        if not cases_df.empty:
+            cat_summary = cases_df.groupby("category", as_index=False).agg(
+                cases=("benchmark_id", "count"),
+                pass_rate=("passed", lambda s: round(s.mean() * 100.0, 1)),
+                avg_faithfulness=("faithfulness", "mean"),
+                avg_relevance=("answer_relevance", "mean"),
+                avg_evidence=("evidence_count", "mean"),
+            )
+            st.dataframe(
+                cat_summary,
+                hide_index=True,
+                column_config={
+                    "pass_rate": st.column_config.ProgressColumn("Pass rate %", min_value=0, max_value=100, format="%.1f%%"),
+                    "avg_faithfulness": st.column_config.NumberColumn("Faithfulness", format="%.3f"),
+                    "avg_relevance": st.column_config.NumberColumn("Relevance", format="%.3f"),
+                    "avg_evidence": st.column_config.NumberColumn("Avg evidence", format="%.1f"),
+                },
+                alt="Benchmark results broken down by query category",
+            )
 
-        if st.button("🕷️ Scrape Developer Website", type="primary"):
-            with st.spinner(f"Scraping and analyzing content from {target_url}..."):
-                scraper = WebScraperTool()
-                sc_res = scraper.execute(WebScraperParams(url=target_url, extract_financials=True))
-                if sc_res.success and sc_res.data:
-                    st.success(f"Successfully scraped: {sc_res.data.get('title')}")
-                    
-                    figs = sc_res.data.get("extracted_figures", {})
-                    col_f1, col_f2, col_f3 = st.columns(3)
-                    with col_f1:
-                        st.metric("Price Mentions", len(figs.get("price_mentions", [])))
-                        if figs.get("price_mentions"):
-                            st.write(figs["price_mentions"])
-                    with col_f2:
-                        st.metric("Area Mentions", len(figs.get("area_sqm_mentions", [])))
-                        if figs.get("area_sqm_mentions"):
-                            st.write(figs["area_sqm_mentions"])
-                    with col_f3:
-                        st.metric("Installment Durations", len(figs.get("installment_years_mentions", [])))
-                        if figs.get("installment_years_mentions"):
-                            st.write(figs["installment_years_mentions"])
-
-                    with st.expander("📄 Cleaned Content Preview", expanded=False):
-                        st.text(sc_res.data.get("content_preview", ""))
-                else:
-                    st.error(f"Scraping failed: {sc_res.error_message}")
-
-    with tab_compare:
-        st.subheader("Dynamic Real Estate Comparison")
-        st.caption("Compare live market benchmarks across Egypt's leading developers.")
-        benchmark_data = [
-            {"Developer": "Emaar Misr", "Flagship Project": "Mivida / Uptown Cairo", "Location": "New Cairo / Mokattam", "Starting Price (EGP)": 14_500_000, "Max Payment Plan": "7-8 Years", "Delivery": "Ready to Move"},
-            {"Developer": "SODIC", "Flagship Project": "Villette / SODIC East", "Location": "New Cairo / New Heliopolis", "Starting Price (EGP)": 11_800_000, "Max Payment Plan": "7-8 Years", "Delivery": "Ready / 2026"},
-            {"Developer": "Palm Hills", "Flagship Project": "Badya / Palm Hills New Cairo", "Location": "6th of October / New Cairo", "Starting Price (EGP)": 9_500_000, "Max Payment Plan": "8-10 Years", "Delivery": "2026-2028"},
-            {"Developer": "TMG (Talaat Moustafa)", "Flagship Project": "Madinaty / Noor City", "Location": "East Cairo / Capital Gardens", "Starting Price (EGP)": 7_200_000, "Max Payment Plan": "10-12 Years", "Delivery": "Phased Delivery"},
-        ]
-        df_bench = pd.DataFrame(benchmark_data)
-        st.dataframe(df_bench, use_container_width=True)
-
-        fig_comp = px.bar(df_bench, x="Developer", y="Starting Price (EGP)", color="Location", title="Developer Entry Price Benchmark (EGP)")
-        st.plotly_chart(fig_comp, use_container_width=True)
-
-# ---------------- PAGE 6: SYSTEM OBSERVABILITY ----------------
-elif page == "📊 System Observability":
-    st.markdown('<div class="main-title">📊 System Observability & Tracing</div>', unsafe_allow_html=True)
-    st.markdown('<div class="sub-title">Monitor agent trajectories, token budgets, execution latency, and error logs.</div>', unsafe_allow_html=True)
+    if abl_data:
+        st.subheader("4-configuration ablation study", anchor=False)
+        abl_df = pd.DataFrame(abl_data)
+        fig_abl = px.bar(
+            abl_df,
+            x="configuration",
+            y=["pass_rate_pct"],
+            title="Ablation pass rate (%) across progressive system layers",
+            text_auto=True,
+        )
+        st.plotly_chart(fig_abl, width="stretch", alt="Bar chart showing pass rate progression across the 4 ablation configurations")
+        st.dataframe(abl_df, hide_index=True, alt="4-configuration ablation comparison table")
 
     if st.session_state.last_state:
+        st.subheader("Current session telemetry", anchor=False)
         state: GraphState = st.session_state.last_state
-        o1, o2, o3, o4 = st.columns(4)
-        o1.metric("Iterations Count", f"{state.iteration_count}/{state.max_iterations}")
-        o2.metric("Retry Count", f"{state.retry_count}/{state.max_retries}")
-        o3.metric("Tokens Consumed", f"{state.total_tokens_used:,} / {state.token_budget:,}")
-        o4.metric("Errors Logged", len(state.error_log))
-
-        st.subheader("Agent Trajectory Trace")
-        st.write(state.agent_trajectory)
-
-        if state.error_log:
-            st.error("Error Log Entries:")
-            for err in state.error_log:
-                st.write(f"- {err}")
-    else:
-        st.info("System awaiting research session.")
+        with st.container(horizontal=True):
+            st.metric("Graph iterations", f"{state.iteration_count}/{state.max_iterations}", border=True)
+            st.metric("Critic retries", f"{state.retry_count}/{state.max_retries}", border=True)
+            st.metric("Token budget used", f"{state.total_tokens_used:,}/{state.token_budget:,}", border=True)
+            st.metric("Errors logged", len(state.error_log), border=True)

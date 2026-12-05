@@ -3,6 +3,7 @@ from typing import Literal
 from src.models.financial import InstallmentItem, InstallmentSchedule
 from src.models.property import PaymentPlan
 
+
 def get_periods_per_year(frequency: str) -> int:
     freq_map = {
         "monthly": 12,
@@ -12,6 +13,20 @@ def get_periods_per_year(frequency: str) -> int:
     }
     return freq_map.get(frequency.lower(), 4)
 
+
+def compute_schedule_npv(
+    down_payment: float,
+    schedule: list[InstallmentItem],
+    annual_discount_rate: float = 0.20,
+) -> float:
+    """Computes Present Value (NPV) of down payment and future installments."""
+    pv = down_payment
+    for item in schedule:
+        years_t = item.due_month / 12.0
+        pv += item.amount / math.pow(1.0 + annual_discount_rate, years_t)
+    return round(pv, 2)
+
+
 def calculate_installment_schedule(
     total_price: float,
     down_payment_pct: float,
@@ -20,9 +35,10 @@ def calculate_installment_schedule(
     interest_rate: float = 0.0,
     property_id: str = "prop_calc",
     plan_name: str = "Standard Installment Plan",
+    annual_discount_rate: float = 0.20,
 ) -> InstallmentSchedule:
     """
-    Deterministically computes the complete installment amortization schedule.
+    Deterministically computes the complete installment amortization schedule + NPV cost.
     Supports 0% interest (standard real estate off-plan) and fixed annual rate financing.
     """
     if total_price <= 0:
@@ -40,7 +56,6 @@ def calculate_installment_schedule(
     total_installments = max(1, int(round(duration_years * periods_per_year)))
 
     if financed_amount <= 0:
-        # 100% cash / down payment
         return InstallmentSchedule(
             property_id=property_id,
             plan_name=plan_name,
@@ -53,17 +68,16 @@ def calculate_installment_schedule(
             schedule=[],
             total_paid=down_payment,
             effective_annual_rate=0.0,
+            npv_present_value_egp=down_payment,
         )
 
     if interest_rate <= 0.0:
-        # Standard interest-free off-plan developer installment plan
         base_installment = round(financed_amount / total_installments, 2)
         schedule: list[InstallmentItem] = []
         cumulative = down_payment
 
         for i in range(1, total_installments + 1):
             if i == total_installments:
-                # Adjust rounding on last installment
                 amount = round(total_price - cumulative, 2)
             else:
                 amount = base_installment
@@ -80,6 +94,8 @@ def calculate_installment_schedule(
                 )
             )
 
+        total_paid = round(down_payment + sum(item.amount for item in schedule), 2)
+        npv_val = compute_schedule_npv(down_payment, schedule, annual_discount_rate)
         return InstallmentSchedule(
             property_id=property_id,
             plan_name=plan_name,
@@ -90,24 +106,21 @@ def calculate_installment_schedule(
             number_of_installments=total_installments,
             duration_years=duration_years,
             schedule=schedule,
-            total_paid=round(down_payment + sum(item.amount for item in schedule), 2),
+            total_paid=total_paid,
             effective_annual_rate=0.0,
+            npv_present_value_egp=npv_val,
         )
     else:
-        # Financed plan with interest rate per period
         periodic_rate = interest_rate / periods_per_year
-        # PMT formula: P * (r * (1 + r)^n) / ((1 + r)^n - 1)
         factor = math.pow(1 + periodic_rate, total_installments)
         pmt = round(financed_amount * (periodic_rate * factor) / (factor - 1), 2)
 
-        schedule: list[InstallmentItem] = []
+        schedule = []
         balance = financed_amount
         cumulative = down_payment
 
         for i in range(1, total_installments + 1):
-            interest_charge = round(balance * periodic_rate, 2)
-            principal_charge = round(pmt - interest_charge, 2)
-            balance = max(0.0, round(balance - principal_charge, 2))
+            balance = max(0.0, round(balance - (pmt - round(balance * periodic_rate, 2)), 2))
             cumulative = round(cumulative + pmt, 2)
 
             schedule.append(
@@ -121,6 +134,7 @@ def calculate_installment_schedule(
             )
 
         total_paid = round(down_payment + sum(item.amount for item in schedule), 2)
+        npv_val = compute_schedule_npv(down_payment, schedule, annual_discount_rate)
         return InstallmentSchedule(
             property_id=property_id,
             plan_name=plan_name,
@@ -133,7 +147,9 @@ def calculate_installment_schedule(
             schedule=schedule,
             total_paid=total_paid,
             effective_annual_rate=interest_rate,
+            npv_present_value_egp=npv_val,
         )
+
 
 def schedule_from_payment_plan(plan: PaymentPlan, property_id: str) -> InstallmentSchedule:
     """Helper to convert a Property's PaymentPlan directly into a calculated schedule."""

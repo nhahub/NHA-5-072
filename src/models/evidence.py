@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 from typing import Any, Literal
 from pydantic import BaseModel, Field
 
+
 class EvidenceRecord(BaseModel):
     """A single piece of retrieved or computed evidence with full provenance."""
     evidence_id: str = Field(description="Unique identifier, e.g. E001")
@@ -14,7 +15,7 @@ class EvidenceRecord(BaseModel):
         "developer_tool",
         "financial_calculation",
         "user_provided",
-        "derived"
+        "derived",
     ]
     source_reference: str = Field(description="Origin: URL, document title, tool name, or database table")
     retrieval_method: str = Field(default="direct", description="e.g. semantic_search, metadata_filter, formula")
@@ -24,15 +25,27 @@ class EvidenceRecord(BaseModel):
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     date_of_source: str | None = Field(default=None, description="Publication or listing date if known")
 
+
 class EvidenceArsenal(BaseModel):
     """Collection and index of all evidence gathered during the research lifecycle."""
     records: list[EvidenceRecord] = Field(default_factory=list)
 
     def add(self, record: EvidenceRecord) -> None:
-        """Add record, auto-assigning evidence_id if missing or generic."""
+        """Add record, ensuring unique evidence_id and deduplicating identical entries."""
         if not record.evidence_id or record.evidence_id.startswith("TEMP"):
             idx = len(self.records) + 1
             record.evidence_id = f"E{idx:03d}"
+
+        existing = self.get_by_id(record.evidence_id)
+        if existing is not None:
+            if existing.content == record.content and existing.source_reference == record.source_reference:
+                return
+            base_id = record.evidence_id
+            suffix = 2
+            while self.get_by_id(f"{base_id}-{suffix}") is not None:
+                suffix += 1
+            record.evidence_id = f"{base_id}-{suffix}"
+
         self.records.append(record)
 
     def get_by_id(self, evidence_id: str) -> EvidenceRecord | None:

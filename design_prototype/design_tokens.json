@@ -1,0 +1,54 @@
+{
+  "$schema": "https://design-tokens.github.io/community-group/format/",
+  "brand": {
+    "navy-deep": { "$value": "#0E1B2E", "$type": "color", "$description": "Primary brand sidebar & hero header" },
+    "navy-mid": { "$value": "#163254", "$type": "color", "$description": "Primary interactive button & card focus" },
+    "navy-light": { "$value": "#1E4080", "$type": "color", "$description": "Secondary brand accent" },
+    "gold-primary": { "$value": "#C9973E", "$type": "color", "$description": "Prestige accent, active indicators, key callouts" },
+    "gold-soft": { "$value": "#E8C47A", "$type": "color", "$description": "Highlight text on dark navy surfaces" }
+  },
+  "surface": {
+    "canvas-light": { "$value": "#F8FAFC", "$type": "color" },
+    "card-light": { "$value": "#FFFFFF", "$type": "color" },
+    "subtle-light": { "$value": "#EFF3F8", "$type": "color" },
+    "border-light": { "$value": "#CBD5E1", "$type": "color" },
+    "canvas-dark": { "$value": "#0B1220", "$type": "color" },
+    "card-dark": { "$value": "#131F35", "$type": "color" },
+    "border-dark": { "$value": "#263859", "$type": "color" }
+  },
+  "semantic": {
+    "verified-emerald": { "$value": "#059669", "$type": "color", "$description": "Verified citations, undervalued bargain, Critic accept" },
+    "verified-bg": { "$value": "#ECFDF5", "$type": "color" },
+    "warning-amber": { "$value": "#D97706", "$type": "color", "$description": "Fair value band, accept with notes, stretched cashflow" },
+    "warning-bg": { "$value": "#FEF3C7", "$type": "color" },
+    "danger-crimson": { "$value": "#DC2626", "$type": "color", "$description": "Overpriced trap, Critic reject, exceeds capacity" },
+    "danger-bg": { "$value": "#FEF2F2", "$type": "color" },
+    "info-blue": { "$value": "#1D4ED8", "$type": "color" }
+  },
+  "typography": {
+    "font-sans": { "$value": "Inter, -apple-system, BlinkMacSystemFont, sans-serif", "$type": "fontFamily" },
+    "font-mono": { "$value": "JetBrains Mono, monospace", "$type": "fontFamily" },
+    "h1-size": { "$value": "30px", "$type": "dimension" },
+    "h2-size": { "$value": "22px", "$type": "dimension" },
+    "h3-size": { "$value": "18px", "$type": "dimension" },
+    "body-size": { "$value": "14px", "$type": "dimension" },
+    "mono-size": { "$value": "13px", "$type": "dimension" }
+  },
+  "radius": {
+    "sm": { "$value": "6px", "$type": "dimension" },
+    "md": { "$value": "8px", "$type": "dimension" },
+    "lg": { "$value": "12px", "$type": "dimension" },
+    "pill": { "$value": "9999px", "$type": "dimension" }
+  },
+  "spacing": {
+    "xs": { "$value": "4px", "$type": "dimension" },
+    "sm": { "$value": "8px", "$type": "dimension" },
+    "md": { "$value": "16px", "$type": "dimension" },
+    "lg": { "$value": "24px", "$type": "dimension" },
+    "xl": { "$value": "32px", "$type": "dimension" }
+  },
+  "shadow": {
+    "card": { "$value": "0 2px 10px rgba(14, 27, 46, 0.08)", "$type": "shadow" },
+    "elevated": { "$value": "0 12px 32px rgba(14, 27, 46, 0.14)", "$type": "shadow" }
+  }
+}

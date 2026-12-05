@@ -1,6 +1,7 @@
 from typing import Any
 from src.tools.base import BaseTool
 
+
 class ToolRegistry:
     """Central registry for discovering, registering, and dispatching tools."""
 
@@ -41,15 +42,19 @@ class ToolRegistry:
         mapping = {
             "property_search": ["PropertySearchTool", "WebSearchTool", "RAGRetrieverTool"],
             "property_details": ["PropertyDetailsTool", "DeveloperLookupTool", "WebScraperTool"],
+            "property_valuation": ["PropertyValuationTool", "PropertySearchTool", "MacroContextTool"],
             "developer_research": ["DeveloperLookupTool", "WebScraperTool", "WebSearchTool", "RAGRetrieverTool"],
             "financial_analysis": ["InstallmentCalcTool", "ROIEstimatorTool", "ScenarioAnalyzerTool"],
-            "market_research": ["WebSearchTool", "WebScraperTool", "RAGRetrieverTool"],
-            "comparison": ["PropertySearchTool", "PropertyDetailsTool", "InstallmentCalcTool", "WebSearchTool"],
+            "investment_advisory": ["InvestmentAdvisorTool", "MacroContextTool", "PropertyValuationTool", "InstallmentCalcTool"],
+            "macro_research": ["MacroContextTool", "RAGRetrieverTool", "WebSearchTool"],
+            "market_research": ["MacroContextTool", "RAGRetrieverTool", "WebSearchTool", "WebScraperTool"],
+            "comparison": ["PropertySearchTool", "PropertyDetailsTool", "PropertyValuationTool", "InstallmentCalcTool"],
             "scenario_analysis": ["ScenarioAnalyzerTool", "ROIEstimatorTool"],
             "web_scraping": ["WebScraperTool", "WebSearchTool"],
-            "general_research": ["WebSearchTool", "WebScraperTool", "RAGRetrieverTool"],
+            "general_research": ["RAGRetrieverTool", "MacroContextTool", "WebSearchTool"],
         }
         tool_names = mapping.get(task_type, list(self._tools.keys()))
         return [self._tools[name] for name in tool_names if name in self._tools]
+
 
 default_registry = ToolRegistry()

@@ -1,21 +1,25 @@
 import json
 from pathlib import Path
 from pydantic import BaseModel, Field
+from src.engine.macro import LOCATION_ALIASES
 from src.tools.base import BaseTool, ToolResult
-from src.models.property import PropertyListing, PropertyFilter
+from src.models.property import PropertyListing
 from src.models.evidence import EvidenceRecord
 from config.settings import settings
+
 
 class PropertySearchParams(BaseModel):
     location: str | None = Field(default=None, description="Location/city filter, e.g. 'New Cairo', 'Sheikh Zayed'")
     sub_location: str | None = Field(default=None, description="Sub-district, e.g. 'Golden Square'")
-    property_type: str | None = Field(default=None, description="Type: apartment, villa, townhouse, duplex, chalet")
+    property_type: str | None = Field(default=None, description="Type: apartment, villa, townhouse, duplex, chalet, studio")
     min_price: float | None = Field(default=None, description="Minimum price in EGP")
     max_price: float | None = Field(default=None, description="Maximum price in EGP")
     min_area_sqm: float | None = Field(default=None, description="Minimum area in sqm")
     bedrooms: int | None = Field(default=None, description="Number of bedrooms")
+    finishing: str | None = Field(default=None, description="finished, semi_finished, core_and_shell")
     developer_name: str | None = Field(default=None, description="Developer name")
     max_results: int = Field(default=5, description="Maximum number of results to return")
+
 
 class PropertySearchTool(BaseTool):
     name = "PropertySearchTool"
@@ -36,14 +40,25 @@ class PropertySearchTool(BaseTool):
             self._cache = [PropertyListing(**item) for item in raw]
             return self._cache
 
+    @staticmethod
+    def _matches_location(query_loc: str, prop: PropertyListing) -> bool:
+        q = query_loc.strip().lower()
+        haystack = f"{prop.location} {prop.sub_location or ''}".lower()
+        if q in haystack:
+            return True
+        canonical = LOCATION_ALIASES.get(q)
+        if canonical and canonical.lower() in prop.location.lower():
+            return True
+        return False
+
     def execute(self, params: PropertySearchParams) -> ToolResult:
         listings = self._load_data()
         results: list[PropertyListing] = []
 
         for p in listings:
-            if params.location and params.location.lower() not in p.location.lower():
+            if params.location and not self._matches_location(params.location, p):
                 continue
-            if params.sub_location and p.sub_location and params.sub_location.lower() not in p.sub_location.lower():
+            if params.sub_location and (not p.sub_location or params.sub_location.lower() not in p.sub_location.lower()):
                 continue
             if params.property_type and params.property_type.lower() != p.property_type.lower():
                 continue
@@ -54,6 +69,8 @@ class PropertySearchTool(BaseTool):
             if params.min_area_sqm is not None and p.area_sqm < params.min_area_sqm:
                 continue
             if params.bedrooms is not None and (p.bedrooms is None or p.bedrooms < params.bedrooms):
+                continue
+            if params.finishing and p.finishing != params.finishing.lower():
                 continue
             if params.developer_name and params.developer_name.lower() not in p.developer_name.lower():
                 continue
@@ -66,8 +83,8 @@ class PropertySearchTool(BaseTool):
             content_desc = (
                 f"Property {r.property_id}: {r.project_name} by {r.developer_name} located in {r.location} "
                 f"({r.sub_location or 'N/A'}). Type: {r.property_type}, Area: {r.area_sqm} sqm, "
-                f"Bedrooms: {r.bedrooms}, Price: {r.price:,.0f} EGP ({r.price_per_sqm:,.0f} EGP/sqm). "
-                f"Delivery: {r.delivery_date or 'TBD'}."
+                f"Bedrooms: {r.bedrooms}, Finishing: {r.finishing or 'N/A'}, Price: {r.price:,.0f} EGP "
+                f"({r.price_per_sqm:,.0f} EGP/sqm). Delivery: {r.delivery_date or 'TBD'}."
             )
             evidence.append(
                 EvidenceRecord(

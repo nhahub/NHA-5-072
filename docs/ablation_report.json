@@ -1,0 +1,38 @@
+[
+  {
+    "configuration": "1_Naive_Baseline",
+    "pass_rate_pct": 0.0,
+    "avg_faithfulness": 0.0,
+    "avg_answer_relevance": 0.639,
+    "avg_context_precision": 0.0,
+    "avg_evidence_count": 0.0,
+    "runtime_sec": 0.0
+  },
+  {
+    "configuration": "2_RAG_Only",
+    "pass_rate_pct": 50.0,
+    "avg_faithfulness": 0.833,
+    "avg_answer_relevance": 0.861,
+    "avg_context_precision": 0.806,
+    "avg_evidence_count": 3.0,
+    "runtime_sec": 0.31
+  },
+  {
+    "configuration": "3_RAG_Plus_Tools_No_Critic",
+    "pass_rate_pct": 83.3,
+    "avg_faithfulness": 1.0,
+    "avg_answer_relevance": 1.0,
+    "avg_context_precision": 0.904,
+    "avg_evidence_count": 18.2,
+    "runtime_sec": 0.25
+  },
+  {
+    "configuration": "4_Full_Atlas_AQAR",
+    "pass_rate_pct": 100.0,
+    "avg_faithfulness": 1.0,
+    "avg_answer_relevance": 1.0,
+    "avg_context_precision": 0.905,
+    "avg_evidence_count": 17.8,
+    "runtime_sec": 0.28
+  }
+]

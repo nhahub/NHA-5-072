@@ -108,5 +108,82 @@
     "reputation_notes": "Joint venture between the Sabbour engineering family and National Bank of Egypt (NBE); major pioneer in Mostakbal City.",
     "financial_solvency_rating": "AA",
     "evidence_ids": ["E110"]
+  },
+  {
+    "developer_id": "DEV_011",
+    "name": "Hassan Allam Properties",
+    "established_year": 2000,
+    "headquarters": "New Cairo, Egypt",
+    "notable_projects": ["Swan Lake Residences", "Swan Lake North Coast", "HAPTown Mostakbal City", "Park View Katameya"],
+    "total_delivered_units": 12000,
+    "reputation_notes": "Subsidiary of Egypt's premier engineering and construction conglomerate; renowned for luxury execution and engineering resilience.",
+    "financial_solvency_rating": "AAA",
+    "evidence_ids": ["E111"]
+  },
+  {
+    "developer_id": "DEV_012",
+    "name": "Maven Developments",
+    "established_year": 2019,
+    "headquarters": "Cairo, Egypt / Philadelphia, USA",
+    "notable_projects": ["Cali Coast Ras El Hekma", "Baymount Ain Sokhna"],
+    "total_delivered_units": 1800,
+    "reputation_notes": "Boutique resort developer backed by Riverwards Group USA; smaller delivery scale requires milestone tracking despite strong coastal positioning.",
+    "financial_solvency_rating": "A",
+    "evidence_ids": ["E112"]
+  },
+  {
+    "developer_id": "DEV_013",
+    "name": "Hyde Park Developments",
+    "established_year": 2007,
+    "headquarters": "New Cairo, Egypt",
+    "notable_projects": ["Hyde Park New Cairo", "Tawny October", "Garden Lakes", "Seashore North Coast"],
+    "total_delivered_units": 9500,
+    "reputation_notes": "Institutionally backed developer with Housing & Development Bank (HDB) and New Urban Communities Authority (NUCA) equity participation.",
+    "financial_solvency_rating": "AA",
+    "evidence_ids": ["E113"]
+  },
+  {
+    "developer_id": "DEV_014",
+    "name": "Marakez",
+    "established_year": 2015,
+    "headquarters": "Cairo, Egypt / Riyadh, KSA",
+    "notable_projects": ["District 5", "Aeon Towers", "Mall of Arabia", "Ramla North Coast"],
+    "total_delivered_units": 5200,
+    "reputation_notes": "Egyptian real estate arm of Saudi Fawaz Alhokair Group; high commercial-residential synergy and strong balance sheet.",
+    "financial_solvency_rating": "AA+",
+    "evidence_ids": ["E114"]
+  },
+  {
+    "developer_id": "DEV_015",
+    "name": "La Vista Developments",
+    "established_year": 1991,
+    "headquarters": "Heliopolis, Cairo",
+    "notable_projects": ["El Patio Oro", "El Patio Casa", "La Vista Bay", "La Vista City NAC"],
+    "total_delivered_units": 24000,
+    "reputation_notes": "Self-financed legacy private developer famous for zero-bank-debt execution and consistent on-time or ahead-of-schedule handovers.",
+    "financial_solvency_rating": "AAA",
+    "evidence_ids": ["E115"]
+  },
+  {
+    "developer_id": "DEV_016",
+    "name": "Orascom Development",
+    "established_year": 1989,
+    "headquarters": "Cairo, Egypt / Altdorf, Switzerland",
+    "notable_projects": ["O West October", "El Gouna", "Makadi Heights"],
+    "total_delivered_units": 20000,
+    "reputation_notes": "Swiss-listed integrated town builder led by Sawiris family with world-class town management and diversified FX revenues.",
+    "financial_solvency_rating": "AA+",
+    "evidence_ids": ["E116"]
+  },
+  {
+    "developer_id": "DEV_017",
+    "name": "City Edge Developments",
+    "established_year": 2017,
+    "headquarters": "Sheikh Zayed, Giza",
+    "notable_projects": ["Al Maqsad NAC", "Etapa Sheikh Zayed", "New Alamein Towers", "Maspero Business Tower"],
+    "total_delivered_units": 11000,
+    "reputation_notes": "National urban developer co-owned by NUCA and Housing & Development Bank; minimal default risk due to sovereign backing.",
+    "financial_solvency_rating": "AAA",
+    "evidence_ids": ["E117"]
   }
 ]

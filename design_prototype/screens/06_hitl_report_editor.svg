@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" width="1440" height="900">
+  <rect width="1440" height="900" fill="#F8FAFC"/>
+  <rect width="272" height="900" fill="#0E1B2E"/>
+  <text x="74" y="45" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="18" font-weight="800">Atlas AQAR</text>
+  <rect x="16" y="96" width="240" height="42" rx="8" fill="#163254" stroke="#C9973E" stroke-width="1.5"/>
+  <text x="36" y="122" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="13" font-weight="600">06 HITL Report Editor</text>
+  <text x="312" y="56" fill="#0F172A" font-family="Inter, sans-serif" font-size="26" font-weight="800">Human-in-the-Loop Editable 9-Section Report</text>
+  <text x="312" y="80" fill="#64748B" font-family="Inter, sans-serif" font-size="13">Edit any report section, re-run 7-point Critic verification on demand, and export Markdown / JSON audit trails</text>
+  <!-- Toolbar -->
+  <rect x="312" y="108" width="1088" height="58" rx="10" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <rect x="332" y="122" width="150" height="30" rx="15" fill="#FEF3C7" stroke="#C9973E"/><text x="407" y="142" text-anchor="middle" fill="#92400E" font-family="Inter, sans-serif" font-size="11" font-weight="700">HITL Edit Mode: ON</text>
+  <rect x="498" y="122" width="230" height="30" rx="6" fill="#163254"/><text x="613" y="142" text-anchor="middle" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="11" font-weight="700">Save Edits &amp; Re-Verify (Critic)</text>
+  <rect x="744" y="122" width="160" height="30" rx="6" fill="#F8FAFC" stroke="#CBD5E1"/><text x="824" y="142" text-anchor="middle" fill="#0F172A" font-family="Inter, sans-serif" font-size="11" font-weight="600">Export Markdown (.md)</text>
+  <rect x="918" y="122" width="160" height="30" rx="6" fill="#F8FAFC" stroke="#CBD5E1"/><text x="998" y="142" text-anchor="middle" fill="#0F172A" font-family="Inter, sans-serif" font-size="11" font-weight="600">Export JSON Audit</text>
+  <!-- Split Panes -->
+  <rect x="312" y="186" width="660" height="670" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="334" y="218" fill="#0F172A" font-family="Inter, sans-serif" font-size="15" font-weight="700">Editable Markdown Sections (1 - 9)</text>
+  <text x="334" y="252" fill="#163254" font-family="Inter, sans-serif" font-size="12" font-weight="700">1. Executive Summary (Human Edited)</text>
+  <rect x="334" y="264" width="616" height="140" rx="8" fill="#F8FAFC" stroke="#163254" stroke-width="1.5"/>
+  <text x="350" y="290" fill="#0F172A" font-family="JetBrains Mono, monospace" font-size="11">Prioritize District 5 (Marakez) at 14.8M EGP using 8-year</text>
+  <text x="350" y="310" fill="#0F172A" font-family="JetBrains Mono, monospace" font-size="11">Back-Loaded Leveraged schedule; cashflow stays under 130k/mo</text>
+  <text x="350" y="330" fill="#059669" font-family="JetBrains Mono, monospace" font-size="11">cap while beating Bank CD benchmark [E-PROP-PROP_017, E-ADV-001].</text>
+  <text x="334" y="434" fill="#163254" font-family="Inter, sans-serif" font-size="12" font-weight="700">5. Financial Analysis &amp; Strategy Matrix</text>
+  <rect x="334" y="446" width="616" height="160" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="350" y="472" fill="#475569" font-family="JetBrains Mono, monospace" font-size="11">- District 5 Leveraged IRR: 29.4%/yr (+5.9 pp vs Bank CD)</text>
+  <text x="350" y="494" fill="#475569" font-family="JetBrains Mono, monospace" font-size="11">- Economic NPV Cost @20%: 7,940,000 EGP [E-CALC-INST-PROP_017]</text>
+  <text x="334" y="636" fill="#163254" font-family="Inter, sans-serif" font-size="12" font-weight="700">9. Final Synthesis &amp; Advisory Recommendation</text>
+  <rect x="334" y="648" width="616" height="160" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="350" y="674" fill="#475569" font-family="JetBrains Mono, monospace" font-size="11">Verify NUCA escrow + budget 8% maintenance deposit prior to signing.</text>
+  <!-- Live Critic Re-Audit Panel -->
+  <rect x="992" y="186" width="408" height="670" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="1014" y="218" fill="#0F172A" font-family="Inter, sans-serif" font-size="15" font-weight="700">Live Critic Re-Audit</text>
+  <rect x="1014" y="238" width="364" height="90" rx="10" fill="#ECFDF5" stroke="#A7F3D0"/>
+  <text x="1032" y="266" fill="#065F46" font-family="Inter, sans-serif" font-size="13" font-weight="800">VERDICT: ACCEPT (98%)</text>
+  <text x="1032" y="290" fill="#065F46" font-family="Inter, sans-serif" font-size="12">All edited citations exist in Arsenal.</text>
+  <text x="1032" y="310" fill="#065F46" font-family="Inter, sans-serif" font-size="12">Zero unsupported numeric claims introduced.</text>
+  <text x="1014" y="362" fill="#64748B" font-family="Inter, sans-serif" font-size="11" font-weight="700">AUDIT PROVENANCE</text>
+  <text x="1014" y="388" fill="#0F172A" font-family="JetBrains Mono, monospace" font-size="12">human_edited: true</text>
+  <text x="1014" y="410" fill="#0F172A" font-family="JetBrains Mono, monospace" font-size="12">citation_precision: 100.0%</text>
+  <text x="1014" y="432" fill="#0F172A" font-family="JetBrains Mono, monospace" font-size="12">financial_accuracy: 100.0%</text>
+</svg>

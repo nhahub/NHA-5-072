@@ -4,8 +4,9 @@ from typing import Any
 from config.settings import settings
 from src.rag.vectorstore import ChromaVectorStore
 
+
 class IngestionPipeline:
-    """Ingests raw property, developer, and market report datasets into the Chroma vector store."""
+    """Ingests raw property, developer, market report, and macro benchmark datasets into Chroma."""
 
     def __init__(self, vectorstore: ChromaVectorStore | None = None) -> None:
         self.vectorstore = vectorstore or ChromaVectorStore()
@@ -16,6 +17,7 @@ class IngestionPipeline:
             "properties_ingested": self.ingest_properties(target_dir / "properties.json"),
             "developers_ingested": self.ingest_developers(target_dir / "developers.json"),
             "market_reports_ingested": self.ingest_market_reports(target_dir / "market_reports.json"),
+            "macro_benchmarks_ingested": self.ingest_macro_indicators(target_dir / "macro_indicators.json"),
         }
         return stats
 
@@ -31,11 +33,11 @@ class IngestionPipeline:
             content = (
                 f"Project: {p['project_name']} | Developer: {p['developer_name']} | Type: {p['property_type']} | "
                 f"Location: {p['location']} ({p.get('sub_location') or 'Central'}) | Area: {p['area_sqm']} sqm | "
-                f"Bedrooms: {p.get('bedrooms')} | Price: {p['price']:,.0f} EGP | "
+                f"Bedrooms: {p.get('bedrooms')} | Finishing: {p.get('finishing') or 'N/A'} | Price: {p['price']:,.0f} EGP | "
                 f"Price/sqm: {p['price_per_sqm']:,.0f} EGP | Delivery: {p.get('delivery_date')} | "
                 f"Description: {p.get('description', '')} | Amenities: {', '.join(p.get('amenities', []))}."
             )
-            meta = {
+            meta: dict[str, Any] = {
                 "doc_type": "property",
                 "property_id": str(p["property_id"]),
                 "project_name": str(p["project_name"]),
@@ -106,6 +108,53 @@ class IngestionPipeline:
             ids.append(doc_id)
             docs.append(content)
             metas.append(meta)
+
+        if ids:
+            self.vectorstore.add_documents(ids, docs, metas)
+        return len(ids)
+
+    def ingest_macro_indicators(self, filepath: Path) -> int:
+        if not filepath.exists():
+            return 0
+        with open(filepath, "r", encoding="utf-8") as f:
+            data = json.load(f)
+
+        macro = data.get("macro_indicators", {})
+        as_of = data.get("as_of_date", "2026-Q1")
+        ids, docs, metas = [], [], []
+
+        ids.append("doc_macro_national")
+        docs.append(
+            f"Egypt Macro Indicators ({as_of}): EGP/USD spot ~{macro.get('egp_per_usd')} EGP, "
+            f"expected EGP depreciation {macro.get('expected_annual_egp_depreciation_vs_usd', 0)*100:.1f}%/yr, "
+            f"CBE deposit rate {macro.get('cbe_overnight_deposit_rate', 0)*100:.2f}%, "
+            f"Bank CD benchmark yield {macro.get('bank_cd_benchmark_annual_yield', 0)*100:.1f}%, "
+            f"Headline CPI inflation {macro.get('headline_cpi_inflation_annual', 0)*100:.1f}%, "
+            f"Construction cost inflation {macro.get('construction_cost_inflation_annual', 0)*100:.1f}%, "
+            f"Resale cash discount {macro.get('resale_cash_discount_typical_pct', 0)*100:.0f}%."
+        )
+        metas.append({
+            "doc_type": "macro_benchmark",
+            "region": "Egypt National",
+            "as_of_date": as_of,
+        })
+
+        for district, info in data.get("district_benchmarks", {}).items():
+            doc_id = f"doc_macro_{district.lower().replace(' ', '_').replace('/', '_')}"
+            drivers = "; ".join(info.get("macro_drivers", []))
+            docs.append(
+                f"District Macro Benchmark - {district} ({as_of}): "
+                f"Median price/sqm {info.get('median_price_per_sqm_egp', 0):,.0f} EGP, "
+                f"Nominal appreciation {info.get('annual_nominal_appreciation', 0)*100:.1f}%/yr, "
+                f"Default gross rental yield {info.get('default_gross_rental_yield', 0)*100:.1f}%, "
+                f"Liquidity score {info.get('liquidity_score', 0):.2f}. Drivers: {drivers}."
+            )
+            ids.append(doc_id)
+            metas.append({
+                "doc_type": "macro_benchmark",
+                "region": district,
+                "as_of_date": as_of,
+            })
 
         if ids:
             self.vectorstore.add_documents(ids, docs, metas)

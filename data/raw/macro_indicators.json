@@ -1,0 +1,116 @@
+{
+  "as_of_date": "2026-Q1",
+  "country": "Egypt",
+  "currency": "EGP",
+  "macro_indicators": {
+    "egp_per_usd": 50.5,
+    "expected_annual_egp_depreciation_vs_usd": 0.09,
+    "cbe_overnight_deposit_rate": 0.2525,
+    "bank_cd_benchmark_annual_yield": 0.235,
+    "headline_cpi_inflation_annual": 0.165,
+    "construction_cost_inflation_annual": 0.185,
+    "implied_developer_financing_discount_rate": 0.20,
+    "resale_cash_discount_typical_pct": 0.22,
+    "maintenance_deposit_typical_pct": 0.08,
+    "transaction_closing_cost_pct": 0.025
+  },
+  "district_benchmarks": {
+    "New Cairo": {
+      "median_price_per_sqm_egp": 78000.0,
+      "annual_nominal_appreciation": 0.16,
+      "gross_rental_yield_range": [0.075, 0.095],
+      "default_gross_rental_yield": 0.082,
+      "liquidity_score": 0.92,
+      "vacancy_expense_rate": 0.015,
+      "macro_drivers": [
+        "AUC corporate & university tenant demand along Northern/Southern 90th axes",
+        "East Nile Monorail commissioning reducing commute to NAC",
+        "High secondary-market liquidity in Golden Square and Madinaty"
+      ],
+      "evidence_id": "E-MACRO-NC"
+    },
+    "Sheikh Zayed": {
+      "median_price_per_sqm_egp": 106000.0,
+      "annual_nominal_appreciation": 0.155,
+      "gross_rental_yield_range": [0.065, 0.082],
+      "default_gross_rental_yield": 0.072,
+      "liquidity_score": 0.89,
+      "vacancy_expense_rate": 0.015,
+      "macro_drivers": [
+        "New Zayed luxury masterplans and Sphinx International Airport expansion",
+        "Smart Village & Arkan Plaza corporate housing demand",
+        "Grand Egyptian Museum (GEM) tourism and infrastructure spillover"
+      ],
+      "evidence_id": "E-MACRO-SZ"
+    },
+    "6th of October": {
+      "median_price_per_sqm_egp": 62000.0,
+      "annual_nominal_appreciation": 0.14,
+      "gross_rental_yield_range": [0.07, 0.088],
+      "default_gross_rental_yield": 0.076,
+      "liquidity_score": 0.84,
+      "vacancy_expense_rate": 0.015,
+      "macro_drivers": [
+        "Price-per-sqm value arbitrage versus Sheikh Zayed",
+        "Multi-university ecosystem and West Nile Monorail alignment",
+        "Strong mid-upper family absorption in O West and Badya"
+      ],
+      "evidence_id": "E-MACRO-OCT"
+    },
+    "New Administrative Capital": {
+      "median_price_per_sqm_egp": 41500.0,
+      "annual_nominal_appreciation": 0.135,
+      "gross_rental_yield_range": [0.065, 0.085],
+      "default_gross_rental_yield": 0.074,
+      "liquidity_score": 0.74,
+      "vacancy_expense_rate": 0.02,
+      "macro_drivers": [
+        "Government District relocation (50,000+ civil servants) and CBD Iconic Tower",
+        "LRT & Monorail connectivity from East Cairo",
+        "Long 8-10 year payment plans lower barrier to entry, though Tier-1 selection is essential"
+      ],
+      "evidence_id": "E-MACRO-NAC"
+    },
+    "Mostakbal City": {
+      "median_price_per_sqm_egp": 42500.0,
+      "annual_nominal_appreciation": 0.15,
+      "gross_rental_yield_range": [0.068, 0.082],
+      "default_gross_rental_yield": 0.073,
+      "liquidity_score": 0.78,
+      "vacancy_expense_rate": 0.018,
+      "macro_drivers": [
+        "Natural growth extension between New Cairo and NAC along Suez Road",
+        "Competitive entry price/sqm with 8-10 year off-plan leverage",
+        "Education-anchored masterplans (Bloomfields) and lagoon projects"
+      ],
+      "evidence_id": "E-MACRO-MC"
+    },
+    "North Coast": {
+      "median_price_per_sqm_egp": 128000.0,
+      "annual_nominal_appreciation": 0.19,
+      "gross_rental_yield_range": [0.095, 0.145],
+      "default_gross_rental_yield": 0.11,
+      "liquidity_score": 0.86,
+      "vacancy_expense_rate": 0.025,
+      "macro_drivers": [
+        "$35B ADQ Ras El Hekma FDI mega-deal anchoring USD-linked asset repricing",
+        "High-speed electric rail & Alamein airport extending coastal seasonality",
+        "High peak summer short-term rental yields (10%-14%) offset higher HOA/maintenance fees"
+      ],
+      "evidence_id": "E-MACRO-NCST"
+    },
+    "Capital Gardens / East Cairo": {
+      "median_price_per_sqm_egp": 37000.0,
+      "annual_nominal_appreciation": 0.14,
+      "gross_rental_yield_range": [0.07, 0.085],
+      "default_gross_rental_yield": 0.075,
+      "liquidity_score": 0.80,
+      "vacancy_expense_rate": 0.015,
+      "macro_drivers": [
+        "Direct frontage facing NAC with TMG 10-12 year ultra-extended installments",
+        "Affordable entry ticket capturing inflation-hedge demand"
+      ],
+      "evidence_id": "E-MACRO-CG"
+    }
+  }
+}

@@ -4,9 +4,15 @@ from pydantic import BaseModel, Field
 from src.models.evidence import EvidenceArsenal
 from src.models.research import ResearchPlan, UserPreferences
 from src.models.property import PropertyListing
-from src.models.financial import FinancialAnalysis
+from src.models.financial import (
+    FinancialAnalysis,
+    PropertyValuationResult,
+    MacroContextSnapshot,
+    FinancialAdvisorResult,
+)
 from src.models.report import DraftReport, FinalReport
 from src.models.critique import CritiqueResult
+
 
 class WorkflowPhase(str, Enum):
     PLANNING = "planning"
@@ -18,6 +24,7 @@ class WorkflowPhase(str, Enum):
     FAILED = "failed"
     INSUFFICIENT_EVIDENCE = "insufficient_evidence"
 
+
 class GraphState(BaseModel):
     """Central typed state schema for the LangGraph multi-agent workflow."""
 
@@ -25,6 +32,7 @@ class GraphState(BaseModel):
     user_query: str
     session_id: str = "default_session"
     user_preferences: UserPreferences = Field(default_factory=UserPreferences)
+    query_intent: str = "property_investment"
 
     # --- Bounded Autonomy & Control ---
     phase: WorkflowPhase = WorkflowPhase.PLANNING
@@ -44,14 +52,19 @@ class GraphState(BaseModel):
     evidence_arsenal: EvidenceArsenal = Field(default_factory=EvidenceArsenal)
     completed_task_ids: list[str] = Field(default_factory=list)
     pending_task_ids: list[str] = Field(default_factory=list)
+    re_research_requested_tasks: list[str] = Field(default_factory=list)
 
     # --- Domain Results ---
     property_results: list[PropertyListing] = Field(default_factory=list)
     financial_results: list[FinancialAnalysis] = Field(default_factory=list)
+    valuation_results: list[PropertyValuationResult] = Field(default_factory=list)
+    macro_context: MacroContextSnapshot | None = None
+    advisory_result: FinancialAdvisorResult | None = None
     comparison_matrix: dict[str, Any] = Field(default_factory=dict)
 
-    # --- Writer Artifacts ---
+    # --- Writer & HITL Artifacts ---
     draft_report: DraftReport | None = None
+    human_edits: dict[str, str] = Field(default_factory=dict)
 
     # --- Critic Artifacts ---
     critique: CritiqueResult | None = None

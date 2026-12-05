@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" width="1440" height="900">
+  <rect width="1440" height="900" fill="#F8FAFC"/>
+  <!-- Sidebar -->
+  <rect width="272" height="900" fill="#0E1B2E"/>
+  <rect x="24" y="28" width="38" height="38" rx="8" fill="#C9973E"/>
+  <text x="43" y="54" text-anchor="middle" fill="#0E1B2E" font-family="Inter, sans-serif" font-size="18" font-weight="800">A</text>
+  <text x="74" y="45" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="18" font-weight="800">Atlas AQAR</text>
+  <text x="74" y="63" fill="#E8C47A" font-family="Inter, sans-serif" font-size="11" font-weight="500">Real Estate Intelligence</text>
+  <rect x="16" y="96" width="240" height="42" rx="8" fill="#163254" stroke="#C9973E" stroke-width="1.5"/>
+  <text x="36" y="122" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="13" font-weight="600">01 Research &amp; Advisor</text>
+  <text x="36" y="164" fill="#94A3B8" font-family="Inter, sans-serif" font-size="13">02 Valuation &amp; Deal Lab</text>
+  <text x="36" y="202" fill="#94A3B8" font-family="Inter, sans-serif" font-size="13">03 Strategy &amp; Financial Studio</text>
+  <text x="36" y="240" fill="#94A3B8" font-family="Inter, sans-serif" font-size="13">04 Macro &amp; Web Intel</text>
+  <text x="36" y="278" fill="#94A3B8" font-family="Inter, sans-serif" font-size="13">05 Evidence &amp; Critic Audit</text>
+  <text x="36" y="316" fill="#94A3B8" font-family="Inter, sans-serif" font-size="13">06 Benchmarks &amp; RAGAS</text>
+  <!-- Sidebar Investor Profile -->
+  <line x1="20" y1="352" x2="252" y2="352" stroke="#1E3A5F"/>
+  <text x="24" y="380" fill="#E8C47A" font-family="Inter, sans-serif" font-size="11" font-weight="700">INVESTOR PROFILE</text>
+  <rect x="20" y="396" width="232" height="46" rx="8" fill="#163254" stroke="#263859"/>
+  <text x="32" y="414" fill="#94A3B8" font-family="Inter, sans-serif" font-size="10">Budget Ceiling</text>
+  <text x="32" y="432" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600">15,000,000 EGP</text>
+  <rect x="20" y="454" width="232" height="46" rx="8" fill="#163254" stroke="#263859"/>
+  <text x="32" y="472" fill="#94A3B8" font-family="Inter, sans-serif" font-size="10">Down Payment Available</text>
+  <text x="32" y="490" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600">2,000,000 EGP</text>
+  <rect x="20" y="512" width="232" height="46" rx="8" fill="#163254" stroke="#263859"/>
+  <text x="32" y="530" fill="#94A3B8" font-family="Inter, sans-serif" font-size="10">Monthly Capacity</text>
+  <text x="32" y="548" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600">130,000 EGP / mo</text>
+  <!-- Main Header -->
+  <text x="312" y="56" fill="#0F172A" font-family="Inter, sans-serif" font-size="26" font-weight="800">Research &amp; Investment Advisor Console</text>
+  <text x="312" y="80" fill="#64748B" font-family="Inter, sans-serif" font-size="13">Bounded LangGraph pipeline: Planner -&gt; Researcher -&gt; Valuation &amp; Advisor -&gt; Writer (HITL) -&gt; 7-Pt Critic</text>
+  <!-- Preset Pills -->
+  <rect x="312" y="100" width="220" height="30" rx="15" fill="#163254"/>
+  <text x="422" y="120" text-anchor="middle" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="11" font-weight="600">Multi-Strategy Advisor (New Cairo)</text>
+  <rect x="542" y="100" width="210" height="30" rx="15" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="647" y="120" text-anchor="middle" fill="#0F172A" font-family="Inter, sans-serif" font-size="11">Unit Valuation (Overpriced Trap)</text>
+  <rect x="762" y="100" width="180" height="30" rx="15" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="852" y="120" text-anchor="middle" fill="#0F172A" font-family="Inter, sans-serif" font-size="11">Ras El Hekma Rental Yields</text>
+  <rect x="952" y="100" width="200" height="30" rx="15" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="1052" y="120" text-anchor="middle" fill="#0F172A" font-family="Inter, sans-serif" font-size="11">Impossible Constraint Guardrail</text>
+  <!-- Prompt Input Card -->
+  <rect x="312" y="144" width="1088" height="106" rx="10" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="332" y="176" fill="#0F172A" font-family="Inter, sans-serif" font-size="14">Where should I invest up to 15M EGP in New Cairo? Compare front-loaded cash vs balanced vs back-loaded leveraged strategies.</text>
+  <rect x="332" y="198" width="230" height="36" rx="8" fill="#163254"/>
+  <text x="447" y="221" text-anchor="middle" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="13" font-weight="600">Launch Autonomous Pipeline</text>
+  <text x="582" y="221" fill="#059669" font-family="Inter, sans-serif" font-size="12" font-weight="600">COMPLETE (0.04s) | 27 Evidence Records | 7/7 Critic Checks Passed</text>
+  <!-- KPI Row -->
+  <rect x="312" y="268" width="260" height="84" rx="10" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="332" y="294" fill="#64748B" font-family="Inter, sans-serif" font-size="11" font-weight="600">WORKFLOW PHASE</text>
+  <text x="332" y="328" fill="#059669" font-family="Inter, sans-serif" font-size="22" font-weight="800">COMPLETE</text>
+  <rect x="588" y="268" width="260" height="84" rx="10" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="608" y="294" fill="#64748B" font-family="Inter, sans-serif" font-size="11" font-weight="600">EVIDENCE ARSENAL</text>
+  <text x="608" y="328" fill="#0F172A" font-family="Inter, sans-serif" font-size="22" font-weight="800">27 Records</text>
+  <rect x="864" y="268" width="260" height="84" rx="10" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="884" y="294" fill="#64748B" font-family="Inter, sans-serif" font-size="11" font-weight="600">FINANCIAL ACCURACY</text>
+  <text x="884" y="328" fill="#163254" font-family="Inter, sans-serif" font-size="22" font-weight="800">100.0%</text>
+  <rect x="1140" y="268" width="260" height="84" rx="10" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="1160" y="294" fill="#64748B" font-family="Inter, sans-serif" font-size="11" font-weight="600">CRITIC SCORE</text>
+  <text x="1160" y="328" fill="#C9973E" font-family="Inter, sans-serif" font-size="22" font-weight="800">98% (Accept)</text>
+  <!-- Top Advisor Recommendation Card -->
+  <rect x="312" y="372" width="1088" height="128" rx="10" fill="#ECFDF5" stroke="#A7F3D0"/>
+  <text x="334" y="400" fill="#065F46" font-family="Inter, sans-serif" font-size="13" font-weight="700">PRIMARY FINANCIAL ADVISOR RECOMMENDATION (#1 RANKED)</text>
+  <text x="334" y="426" fill="#0F172A" font-family="Inter, sans-serif" font-size="15" font-weight="700">District 5 (Marakez, Rating AA+) — New Cairo | Score 88.4 / 100 | Back-Loaded Leveraged Strategy</text>
+  <text x="334" y="452" fill="#334155" font-family="Inter, sans-serif" font-size="13">DP: 1,480,000 EGP | Monthly Eq: 120,000 EGP (Affordable) | Leveraged IRR: 29.4%/yr (+5.9 pp vs Bank CD) [E-PROP-PROP_017, E-ADV-001]</text>
+  <rect x="334" y="466" width="140" height="22" rx="6" fill="#059669"/>
+  <text x="404" y="481" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">E-PROP-PROP_017</text>
+  <rect x="484" y="466" width="120" height="22" rx="6" fill="#163254"/>
+  <text x="544" y="481" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">E-CALC-ROI-017</text>
+  <!-- 9-Section Report Preview -->
+  <rect x="312" y="518" width="1088" height="352" rx="10" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="334" y="550" fill="#0F172A" font-family="Inter, sans-serif" font-size="16" font-weight="700">Standardized 9-Section Verified Report (Human-in-the-Loop Editable)</text>
+  <rect x="1156" y="530" width="224" height="30" rx="6" fill="#FEF3C7" stroke="#C9973E"/>
+  <text x="1268" y="550" text-anchor="middle" fill="#92400E" font-family="Inter, sans-serif" font-size="11" font-weight="700">HITL Edit + Re-Verify Active</text>
+  <rect x="334" y="572" width="1044" height="58" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <text x="352" y="596" fill="#0F172A" font-family="Inter, sans-serif" font-size="13" font-weight="700">1. Executive Summary</text>
+  <text x="352" y="616" fill="#475569" font-family="Inter, sans-serif" font-size="12">Identified 5 verified listings in New Cairo (6.3M - 14.8M EGP); District 5 ranks #1 on inflation-adjusted IRR and solvency...</text>
+  <rect x="334" y="642" width="1044" height="58" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <text x="352" y="666" fill="#0F172A" font-family="Inter, sans-serif" font-size="13" font-weight="700">3. Property Findings &amp; Hedonic Valuation Assessment</text>
+  <text x="352" y="686" fill="#475569" font-family="Inter, sans-serif" font-size="12">District 5 (180 sqm finished, Ready to Move) priced at 14.8M vs 15.1M fair market estimate (-2.0% fair value) [E-PROP-PROP_017]...</text>
+  <rect x="334" y="712" width="1044" height="58" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <text x="352" y="736" fill="#0F172A" font-family="Inter, sans-serif" font-size="13" font-weight="700">5. Deterministic Financial Analysis &amp; 3-Strategy Comparison</text>
+  <text x="352" y="756" fill="#475569" font-family="Inter, sans-serif" font-size="12">Front-Loaded Cash vs Balanced Core vs Back-Loaded Leveraged (NPV Cost, IRR, Real CPI-Adjusted ROI, Bank CD Spread)...</text>
+  <rect x="334" y="782" width="1044" height="58" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <text x="352" y="806" fill="#0F172A" font-family="Inter, sans-serif" font-size="13" font-weight="700">6. Macro Context (FX 50.5 EGP/USD, CBE CD 23.5%, CPI 16.5%) &amp; 9. Final Synthesis</text>
+  <text x="352" y="826" fill="#475569" font-family="Inter, sans-serif" font-size="12">0% extended installments provide negative real financing cost under 16.5% inflation [E-MACRO-NC]...</text>
+</svg>

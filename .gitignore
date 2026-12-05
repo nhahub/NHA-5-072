@@ -52,5 +52,6 @@ data/chroma_db/
 .chroma/
 *.log
 
-# Streamlit
-.streamlit/
+# Streamlit (track UI theme config, ignore secrets)
+.streamlit/*
+!.streamlit/config.toml

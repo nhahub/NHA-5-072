@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" width="1440" height="900">
+  <rect width="1440" height="900" fill="#F8FAFC"/>
+  <rect width="272" height="900" fill="#0E1B2E"/>
+  <text x="74" y="45" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="18" font-weight="800">Atlas AQAR</text>
+  <rect x="16" y="214" width="240" height="42" rx="8" fill="#163254" stroke="#C9973E" stroke-width="1.5"/>
+  <text x="36" y="240" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="13" font-weight="600">04 Macro &amp; Evidence Audit</text>
+  <text x="312" y="56" fill="#0F172A" font-family="Inter, sans-serif" font-size="26" font-weight="800">Macroeconomic Regime &amp; 7-Point Critic Audit</text>
+  <text x="312" y="80" fill="#64748B" font-family="Inter, sans-serif" font-size="13">Egypt FX / CBE benchmarks grounded alongside programmatic 7-dimension report verification</text>
+  <!-- Macro Cards -->
+  <rect x="312" y="108" width="260" height="84" rx="10" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="332" y="134" fill="#64748B" font-family="Inter, sans-serif" font-size="11" font-weight="700">EGP / USD SPOT</text>
+  <text x="332" y="168" fill="#0F172A" font-family="JetBrains Mono, monospace" font-size="22" font-weight="800">50.5 EGP</text>
+  <rect x="588" y="108" width="260" height="84" rx="10" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="608" y="134" fill="#64748B" font-family="Inter, sans-serif" font-size="11" font-weight="700">CBE DEPOSIT / CD YIELD</text>
+  <text x="608" y="168" fill="#163254" font-family="JetBrains Mono, monospace" font-size="22" font-weight="800">25.25% / 23.5%</text>
+  <rect x="864" y="108" width="260" height="84" rx="10" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="884" y="134" fill="#64748B" font-family="Inter, sans-serif" font-size="11" font-weight="700">HEADLINE CPI INFLATION</text>
+  <text x="884" y="168" fill="#D97706" font-family="JetBrains Mono, monospace" font-size="22" font-weight="800">16.5% / yr</text>
+  <rect x="1140" y="108" width="260" height="84" rx="10" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="1160" y="134" fill="#64748B" font-family="Inter, sans-serif" font-size="11" font-weight="700">7-POINT AUDIT STATUS</text>
+  <text x="1160" y="168" fill="#059669" font-family="Inter, sans-serif" font-size="22" font-weight="800">7 / 7 PASS</text>
+  <!-- 7-Point Checklist -->
+  <rect x="312" y="216" width="520" height="640" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="334" y="248" fill="#0F172A" font-family="Inter, sans-serif" font-size="16" font-weight="700">Critic 7-Point Verification Matrix</text>
+  <rect x="334" y="268" width="476" height="58" rx="8" fill="#ECFDF5"/><text x="352" y="302" fill="#065F46" font-family="Inter, sans-serif" font-size="13" font-weight="700">1. Evidence Existence (Claims + Inline Brackets) — PASS</text>
+  <rect x="334" y="338" width="476" height="58" rx="8" fill="#ECFDF5"/><text x="352" y="372" fill="#065F46" font-family="Inter, sans-serif" font-size="13" font-weight="700">2. Citation Support Grounding Overlap — PASS</text>
+  <rect x="334" y="408" width="476" height="58" rx="8" fill="#ECFDF5"/><text x="352" y="442" fill="#065F46" font-family="Inter, sans-serif" font-size="13" font-weight="700">3. Deterministic Financial &amp; Valuation Math — PASS</text>
+  <rect x="334" y="478" width="476" height="58" rx="8" fill="#ECFDF5"/><text x="352" y="512" fill="#065F46" font-family="Inter, sans-serif" font-size="13" font-weight="700">4. Budget, Location &amp; Spec Constraints — PASS</text>
+  <rect x="334" y="548" width="476" height="58" rx="8" fill="#ECFDF5"/><text x="352" y="582" fill="#065F46" font-family="Inter, sans-serif" font-size="13" font-weight="700">5. Quantitative Unsupported Claim Rate (0.0%) — PASS</text>
+  <rect x="334" y="618" width="476" height="58" rx="8" fill="#ECFDF5"/><text x="352" y="652" fill="#065F46" font-family="Inter, sans-serif" font-size="13" font-weight="700">6. Conflicting Source Price Disclosure — PASS</text>
+  <rect x="334" y="688" width="476" height="58" rx="8" fill="#ECFDF5"/><text x="352" y="722" fill="#065F46" font-family="Inter, sans-serif" font-size="13" font-weight="700">7. 9-Section &amp; Task-Plan Completeness — PASS</text>
+  <!-- Evidence Table -->
+  <rect x="852" y="216" width="548" height="640" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="874" y="248" fill="#0F172A" font-family="Inter, sans-serif" font-size="16" font-weight="700">Evidence Arsenal Provenance Registry</text>
+  <rect x="874" y="272" width="504" height="72" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <text x="890" y="296" fill="#059669" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">[E-PROP-PROP_017] property_tool · conf=1.00</text>
+  <text x="890" y="320" fill="#334155" font-family="Inter, sans-serif" font-size="12">District 5 by Marakez (New Cairo): 180 sqm finished, 14.8M EGP</text>
+  <rect x="874" y="356" width="504" height="72" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <text x="890" y="380" fill="#163254" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">[E-CALC-ROI-PROP_017] financial_calculation · conf=1.00</text>
+  <text x="890" y="404" fill="#334155" font-family="Inter, sans-serif" font-size="12">Leveraged IRR 29.4%/yr, Real ROI 41.2%, Excess +5.9 pp vs CD</text>
+  <rect x="874" y="440" width="504" height="72" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <text x="890" y="464" fill="#C9973E" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">[E-MACRO-NC] rag_retrieval · conf=0.92</text>
+  <text x="890" y="488" fill="#334155" font-family="Inter, sans-serif" font-size="12">New Cairo median 78k/sqm, appreciation 16%/yr, yield 8.2%</text>
+</svg>
