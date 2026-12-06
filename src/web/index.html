@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Atlas AQAR | Real Estate Investment Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Navy Sidebar -->
+    <aside id="sidebar" class="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#E8C47A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 21h18"></path>
+            <path d="M5 21V7l7-4 7 4v14"></path>
+            <path d="M9 21v-6h6v6"></path>
+            <path d="M9 9h.01"></path>
+            <path d="M15 9h.01"></path>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">ATLAS AQAR</div>
+          <div class="brand-sub" data-i18n="brandSub">Egyptian Real Estate AI</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="Primary Views">
+        <button class="nav-btn active" data-view="research">
+          <span class="nav-idx">01</span>
+          <span data-i18n="navResearch">Research &amp; Advisor</span>
+        </button>
+        <button class="nav-btn" data-view="valuation">
+          <span class="nav-idx">02</span>
+          <span data-i18n="navValuation">Valuation &amp; Property Lab</span>
+        </button>
+        <button class="nav-btn" data-view="studio">
+          <span class="nav-idx">03</span>
+          <span data-i18n="navStudio">Strategy &amp; Financial Studio</span>
+        </button>
+        <button class="nav-btn" data-view="audit">
+          <span class="nav-idx">04</span>
+          <span data-i18n="navAudit">Macro &amp; Critic Audit</span>
+        </button>
+        <button class="nav-btn" data-view="benchmarks">
+          <span class="nav-idx">05</span>
+          <span data-i18n="navBenchmarks">Benchmarks &amp; RAGAS</span>
+        </button>
+        <button class="nav-btn" data-view="report">
+          <span class="nav-idx">06</span>
+          <span data-i18n="navReport">HITL 9-Section Report</span>
+        </button>
+      </nav>
+
+      <!-- Global Investor Profile Box -->
+      <div class="profile-box">
+        <div class="profile-heading" data-i18n="profileTitle">Investor Profile</div>
+        <div class="profile-grid">
+          <div class="pf-field full">
+            <label for="pf-budget" data-i18n="lblBudget">Budget Ceiling (EGP)</label>
+            <input id="pf-budget" type="number" value="15000000" step="500000" min="500000" />
+          </div>
+          <div class="pf-field">
+            <label for="pf-dp" data-i18n="lblDp">Down Payment</label>
+            <input id="pf-dp" type="number" value="2000000" step="100000" min="100000" />
+          </div>
+          <div class="pf-field">
+            <label for="pf-monthly" data-i18n="lblMonthly">Monthly Cap</label>
+            <input id="pf-monthly" type="number" value="130000" step="10000" min="10000" />
+          </div>
+          <div class="pf-field">
+            <label for="pf-horizon" data-i18n="lblHorizon">Years</label>
+            <input id="pf-horizon" type="number" value="5" min="2" max="15" />
+          </div>
+          <div class="pf-field">
+            <label for="pf-goal" data-i18n="lblGoal">Objective</label>
+            <select id="pf-goal">
+              <option value="balanced">balanced</option>
+              <option value="capital_growth">capital_growth</option>
+              <option value="rental_yield">rental_yield</option>
+              <option value="personal_use">personal_use</option>
+            </select>
+          </div>
+          <div class="pf-field full">
+            <label for="pf-loc" data-i18n="lblLoc">Target Location</label>
+            <select id="pf-loc">
+              <option value="">Any District</option>
+              <option value="New Cairo" selected>New Cairo</option>
+              <option value="Sheikh Zayed">Sheikh Zayed</option>
+              <option value="6th of October">6th of October</option>
+              <option value="New Administrative Capital">New Administrative Capital</option>
+              <option value="Mostakbal City">Mostakbal City</option>
+              <option value="North Coast">North Coast</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="mobile-menu-btn" class="mobile-menu-btn" aria-label="Toggle Menu">&#9776;</button>
+          <div>
+            <h1 id="top-title" class="page-title">Research &amp; Investment Advisor Console</h1>
+            <p id="top-sub" class="page-sub">Bounded LangGraph pipeline · Hedonic valuation · Macro FX/CBE benchmarking · 7-Point Critic Audit</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <span id="health-pill" class="pill-badge pill-neutral">
+            <span id="health-dot" class="status-dot"></span>
+            <span id="health-text">API Live</span>
+          </span>
+          <span id="critic-top-badge" class="pill-badge pill-verified">CRITIC 98.4% PASS</span>
+          <button id="lang-toggle" class="icon-btn" title="Switch Language">العربية / EN</button>
+          <button id="theme-toggle" class="icon-btn" title="Toggle Light / Dark Theme">Dark Mode</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- ================================================================
+             VIEW 01: RESEARCH & ADVISOR CONSOLE
+        ================================================================ -->
+        <section id="view-research" class="view-panel active">
+          <div class="card">
+            <div class="section-heading">
+              <span data-i18n="promptTitle">Autonomous Research, Valuation &amp; Strategy Prompt</span>
+              <span class="pill-badge pill-gold">LANGGRAPH + 7-POINT CRITIC</span>
+            </div>
+            <div class="chip-row" style="margin-bottom: 12px;">
+              <button class="chip-btn" data-preset="advisor">New Cairo 15M Multi-Strategy</button>
+              <button class="chip-btn" data-preset="valuation">19M EGP Overpriced Unit Trap</button>
+              <button class="chip-btn" data-preset="coastal">Ras El Hekma vs 23.5% Bank CD</button>
+              <button class="chip-btn" data-preset="impossible">Impossible Constraint Guardrail</button>
+            </div>
+            <div class="prompt-box">
+              <textarea id="research-query" class="prompt-input" rows="2">Where should I invest up to 15M EGP in New Cairo? Compare front-loaded cash vs balanced vs back-loaded leveraged strategies.</textarea>
+              <button id="btn-run-research" class="btn btn-primary">Launch Pipeline</button>
+            </div>
+          </div>
+
+          <div id="research-alert" style="display: none;"></div>
+
+          <div id="research-kpis" class="kpi-grid"></div>
+
+          <div>
+            <div class="section-heading">
+              <span data-i18n="stratHeading">Recommended Investment Strategy Comparison</span>
+              <button class="btn btn-secondary" onclick="navigateTo('report')" style="padding: 6px 12px; font-size: 12px;">Open Full 9-Section Report &rarr;</button>
+            </div>
+            <div id="research-strategies" class="grid-3"></div>
+          </div>
+
+          <div id="research-trace" class="trace-bar">
+            <span class="trace-tag">LANGGRAPH EXECUTION TRACE</span>
+            <span id="trace-text" class="trace-steps">Initializing live pipeline...</span>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 02: HEDONIC VALUATION & PROPERTY LAB
+        ================================================================ -->
+        <section id="view-valuation" class="view-panel">
+          <div class="card">
+            <div class="section-heading">
+              <span data-i18n="valCalcTitle">Hedonic Fair-Value Calculator</span>
+              <button id="btn-eval-price" class="btn btn-gold">Run Hedonic Valuation</button>
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="val-loc">District</label>
+                <select id="val-loc">
+                  <option value="New Cairo">New Cairo</option>
+                  <option value="Sheikh Zayed">Sheikh Zayed</option>
+                  <option value="6th of October">6th of October</option>
+                  <option value="New Administrative Capital">New Administrative Capital</option>
+                  <option value="Mostakbal City">Mostakbal City</option>
+                  <option value="North Coast">North Coast</option>
+                  <option value="Capital Gardens / East Cairo">Capital Gardens / East Cairo</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="val-type">Property Type</label>
+                <select id="val-type">
+                  <option value="apartment">apartment</option>
+                  <option value="townhouse">townhouse</option>
+                  <option value="villa">villa</option>
+                  <option value="duplex">duplex</option>
+                  <option value="chalet">chalet</option>
+                  <option value="studio">studio</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="val-area">Area (sqm)</label>
+                <input id="val-area" type="number" value="160" min="45" max="1200" step="5" />
+              </div>
+              <div class="field">
+                <label for="val-beds">Bedrooms</label>
+                <input id="val-beds" type="number" value="3" min="1" max="8" />
+              </div>
+              <div class="field">
+                <label for="val-fin">Finishing</label>
+                <select id="val-fin">
+                  <option value="semi_finished">semi_finished</option>
+                  <option value="finished">finished</option>
+                  <option value="core_and_shell">core_and_shell</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="val-deliv">Delivery</label>
+                <select id="val-deliv">
+                  <option value="Ready to Move">Ready to Move</option>
+                  <option value="2025">2025</option>
+                  <option value="2026" selected>2026</option>
+                  <option value="2027">2027</option>
+                  <option value="2028">2028</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="val-dev">Developer (Optional)</label>
+                <select id="val-dev">
+                  <option value="">Any / District Avg</option>
+                  <option value="Emaar Misr">Emaar Misr</option>
+                  <option value="SODIC">SODIC</option>
+                  <option value="Palm Hills Developments">Palm Hills Developments</option>
+                  <option value="Ora Developers">Ora Developers</option>
+                  <option value="Talaat Moustafa Group">Talaat Moustafa Group</option>
+                  <option value="Hyde Park Developments">Hyde Park Developments</option>
+                  <option value="Marakez">Marakez</option>
+                  <option value="La Vista Developments">La Vista Developments</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="val-ask">Asking Price (EGP)</label>
+                <input id="val-ask" type="number" value="19000000" min="0" step="250000" />
+              </div>
+            </div>
+          </div>
+
+          <div id="val-kpis" class="kpi-grid"></div>
+
+          <div class="grid-2-1">
+            <div class="card">
+              <div class="section-heading">Comparable Listings Regression vs Asking Price</div>
+              <div id="val-comps-bars" class="critic-list" style="gap: 14px;"></div>
+            </div>
+            <div id="val-verdict-card" class="card"></div>
+          </div>
+
+          <div class="card">
+            <div class="section-heading">
+              <span>Verified Property Catalog (32 Listings)</span>
+              <input id="catalog-filter" type="text" placeholder="Filter project, district, developer..." style="padding: 7px 12px; border-radius: 8px; border: 1px solid var(--atlas-border); background: var(--atlas-subtle); color: var(--atlas-text-primary); width: 260px;" />
+            </div>
+            <div id="catalog-grid" class="prop-grid"></div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 03: STRATEGY & FINANCIAL STUDIO
+        ================================================================ -->
+        <section id="view-studio" class="view-panel">
+          <div class="grid-1-2">
+            <div class="card" style="display: flex; flex-direction: column; gap: 14px;">
+              <div class="section-heading">Deal &amp; Installment Structuring</div>
+              <div class="field">
+                <label for="st-dist">District Macro Profile</label>
+                <select id="st-dist">
+                  <option value="New Cairo">New Cairo</option>
+                  <option value="Sheikh Zayed">Sheikh Zayed</option>
+                  <option value="6th of October">6th of October</option>
+                  <option value="New Administrative Capital">New Administrative Capital</option>
+                  <option value="Mostakbal City">Mostakbal City</option>
+                  <option value="North Coast">North Coast</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="st-price">Contract Price (EGP)</label>
+                <input id="st-price" type="number" value="12600000" step="250000" min="1000000" />
+              </div>
+              <div class="field">
+                <label for="st-dp">Down Payment (%) &mdash; <span id="st-dp-lbl" class="mono">10%</span></label>
+                <input id="st-dp" type="range" value="10" min="5" max="50" step="1" />
+              </div>
+              <div class="field">
+                <label for="st-years">Installment Duration (Years) &mdash; <span id="st-years-lbl" class="mono">8 Yrs</span></label>
+                <input id="st-years" type="range" value="8" min="2" max="12" step="1" />
+              </div>
+              <div class="field">
+                <label for="st-freq">Frequency</label>
+                <select id="st-freq">
+                  <option value="quarterly" selected>quarterly</option>
+                  <option value="monthly">monthly</option>
+                  <option value="semi_annual">semi_annual</option>
+                  <option value="annual">annual</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="st-apprec">Expected Annual Appreciation (%) &mdash; <span id="st-apprec-lbl" class="mono">18.0%</span></label>
+                <input id="st-apprec" type="range" value="18" min="6" max="30" step="0.5" />
+              </div>
+              <div class="field">
+                <label for="st-yield">Gross Rental Yield (%) &mdash; <span id="st-yield-lbl" class="mono">7.8%</span></label>
+                <input id="st-yield" type="range" value="7.8" min="3" max="16" step="0.2" />
+              </div>
+              <button id="btn-run-studio" class="btn btn-primary">Recalculate Schedule &amp; IRR</button>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 18px;">
+              <div id="studio-kpis" class="kpi-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr));"></div>
+              <div class="card">
+                <div class="section-heading">
+                  <span>Multi-Year Wealth Trajectory vs Bank CD &amp; CPI</span>
+                  <span class="pill-badge pill-verified">REAL IRR BENCHMARKED</span>
+                </div>
+                <div id="studio-chart"></div>
+              </div>
+              <div class="card">
+                <div class="section-heading">Scenario Stress Test (Downside / Base / Upside)</div>
+                <div id="studio-scenarios" class="grid-3"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-heading">Installment Amortization Schedule (First 12 Periods)</div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Period</th><th>Installment (EGP)</th><th>Cumulative Paid</th><th>Remaining Balance</th><th>Present Value (Discounted)</th></tr>
+                </thead>
+                <tbody id="studio-schedule-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 04: MACRO & 7-POINT CRITIC AUDIT
+        ================================================================ -->
+        <section id="view-audit" class="view-panel">
+          <div id="macro-kpis" class="kpi-grid"></div>
+
+          <div class="grid-2-1">
+            <div class="card">
+              <div class="section-heading">
+                <span>7-Point Automated Critic Verification Gate</span>
+                <span id="audit-score-pill" class="pill-badge pill-verified">SCORE 100%</span>
+              </div>
+              <div id="critic-checks-list" class="critic-list"></div>
+            </div>
+            <div class="card">
+              <div class="section-heading">District Appreciation &amp; Yield Matrix</div>
+              <div id="district-benchmarks-list" class="critic-list"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-heading">
+              <span>Evidence Arsenal &amp; Citation Provenance</span>
+              <input id="ev-filter" type="text" placeholder="Search [E-...] IDs or content..." style="padding: 7px 12px; border-radius: 8px; border: 1px solid var(--atlas-border); background: var(--atlas-subtle); color: var(--atlas-text-primary); width: 260px;" />
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Evidence ID</th><th>Source Type</th><th>Reference</th><th>Confidence</th><th>Summary</th></tr>
+                </thead>
+                <tbody id="evidence-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 05: BENCHMARKS & RAGAS TELEMETRY
+        ================================================================ -->
+        <section id="view-benchmarks" class="view-panel">
+          <div id="ragas-kpis" class="kpi-grid"></div>
+
+          <div class="card">
+            <div class="section-heading">4-Configuration Ablation Progression</div>
+            <div id="ablation-bars" class="critic-list" style="gap: 14px;"></div>
+          </div>
+
+          <div class="card">
+            <div class="section-heading">
+              <span>30-Case Stratified Benchmark Suite Results</span>
+              <select id="bm-cat-filter" style="padding: 7px 12px; border-radius: 8px; border: 1px solid var(--atlas-border); background: var(--atlas-subtle); color: var(--atlas-text-primary);">
+                <option value="all">All Categories (30)</option>
+                <option value="normal">normal</option>
+                <option value="complex">complex</option>
+                <option value="financial">financial</option>
+                <option value="valuation">valuation</option>
+                <option value="advisory">advisory</option>
+                <option value="market_context">market_context</option>
+                <option value="unanswerable">unanswerable</option>
+                <option value="adversarial">adversarial</option>
+              </select>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Case ID</th><th>Category</th><th>Status</th><th>Terminal Phase</th><th>Evidence</th><th>Faithfulness</th><th>Relevance</th><th>Latency</th></tr>
+                </thead>
+                <tbody id="benchmark-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 06: HITL 9-SECTION REPORT EDITOR
+        ================================================================ -->
+        <section id="view-report" class="view-panel">
+          <div class="grid-1-2">
+            <div class="card">
+              <div class="section-heading">9-Section Report Outline</div>
+              <div id="hitl-sec-rail" class="sec-rail"></div>
+            </div>
+
+            <div class="card" style="display: flex; flex-direction: column; gap: 14px;">
+              <div class="section-heading">
+                <span id="hitl-active-title">Section 01 &middot; Executive Recommendation</span>
+                <div style="display: flex; gap: 8px; align-items: center;">
+                  <span id="hitl-status-badge" class="pill-badge pill-verified">CRITIC VERIFIED</span>
+                  <button id="btn-toggle-edit" class="btn btn-secondary" style="padding: 6px 12px;">Edit Section</button>
+                </div>
+              </div>
+
+              <div id="hitl-reader" class="report-render"></div>
+              <textarea id="hitl-editor" class="report-textarea" style="display: none;"></textarea>
+
+              <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                <button id="btn-hitl-save" class="btn btn-gold">Save Edit &amp; Re-Run 7-Point Critic</button>
+                <button id="btn-download-md" class="btn btn-secondary">Download Audited Markdown (.md)</button>
+              </div>
+              <div id="hitl-feedback"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

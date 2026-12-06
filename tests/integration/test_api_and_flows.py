@@ -109,3 +109,18 @@ def test_api_endpoints_and_hitl_revision():
     rev_data = rev_resp.json()
     assert rev_data["final_report"]["human_edited"] is True
     assert rev_data["critique"] is not None
+
+    # Verify Figma-styled production Web UI & benchmark routes
+    home = client.get("/")
+    assert home.status_code == 200
+    assert "ATLAS AQAR" in home.text
+    assert "/static/app.js" in home.text
+
+    css_resp = client.get("/static/styles.css")
+    js_resp = client.get("/static/app.js")
+    assert css_resp.status_code == 200
+    assert js_resp.status_code == 200
+
+    bm_resp = client.get("/api/v1/benchmarks/summary")
+    assert bm_resp.status_code == 200
+    assert bm_resp.json()["evaluation"]["total_cases"] == 30

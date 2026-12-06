@@ -41,6 +41,7 @@ class PropertySearchRequest(BaseModel):
     bedrooms: int | None = None
     finishing: str | None = None
     developer_name: str | None = None
+    max_results: int = Field(default=32, ge=1, le=100)
 
 
 class InstallmentRequest(BaseModel):

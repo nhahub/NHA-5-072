@@ -17,7 +17,7 @@ def search_properties(req: PropertySearchRequest) -> list[dict]:
         max_price=req.max_price,
         bedrooms=req.bedrooms,
         developer_name=req.developer_name,
-        max_results=10,
+        max_results=req.max_results,
     )
     res = search_tool.execute(params)
     if not res.success:
