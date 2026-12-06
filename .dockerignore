@@ -1,0 +1,23 @@
+# Virtual environments & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.git/
+.gitignore
+.env
+.env.*
+
+# Rebuild ChromaDB cleanly during container build
+data/chroma_db/
+.chroma/
+*.log
+
+# Heavy static docs not needed at runtime (keep evaluation_report.json & ablation_report.json!)
+docs/*.pdf
+docs/*.docx
+docs/*.html
+docs/*.py
+design_prototype/
+tests/
