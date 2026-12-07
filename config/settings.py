@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: str | None = None
     TAVILY_API_KEY: str | None = None
     SERPAPI_API_KEY: str | None = None
+    APIFY_API_TOKEN: str | None = None
 
     # LLM Settings
     LLM_PROVIDER: Literal["openai", "anthropic", "gemini", "offline"] = "offline"

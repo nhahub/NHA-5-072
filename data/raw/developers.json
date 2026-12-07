@@ -185,5 +185,71 @@
     "reputation_notes": "National urban developer co-owned by NUCA and Housing & Development Bank; minimal default risk due to sovereign backing.",
     "financial_solvency_rating": "AAA",
     "evidence_ids": ["E117"]
+  },
+  {
+    "developer_id": "DEV_018",
+    "name": "ROSHN Group",
+    "established_year": 2020,
+    "headquarters": "Riyadh, Saudi Arabia",
+    "notable_projects": ["SEDRA", "ALAROUS", "ALFULWA", "WAREFA"],
+    "total_delivered_units": 30000,
+    "reputation_notes": "PIF-owned national master developer driving Vision 2030 urban communities across Riyadh, Jeddah, and the Eastern Province.",
+    "financial_solvency_rating": "AAA",
+    "evidence_ids": ["E118"]
+  },
+  {
+    "developer_id": "DEV_019",
+    "name": "Dar Al Arkan",
+    "established_year": 1994,
+    "headquarters": "Riyadh, Saudi Arabia",
+    "notable_projects": ["Shams Ar Riyadh", "Al Qasr", "Upside Living", "Les Vagues"],
+    "total_delivered_units": 15000,
+    "reputation_notes": "Flagship Tadawul-listed Saudi private real estate developer with deep residential and mixed-use delivery track record.",
+    "financial_solvency_rating": "AA+",
+    "evidence_ids": ["E119"]
+  },
+  {
+    "developer_id": "DEV_020",
+    "name": "Retal Urban Development",
+    "established_year": 2012,
+    "headquarters": "Al Khobar, Saudi Arabia",
+    "notable_projects": ["Nesaj Town", "Ewan Al Qayrawan", "Retal Rise", "Tharwa Town"],
+    "total_delivered_units": 9500,
+    "reputation_notes": "Tadawul-listed developer prominent in Eastern Province and Riyadh with strong Wafi off-plan & NHC partnership execution.",
+    "financial_solvency_rating": "AA+",
+    "evidence_ids": ["E120"]
+  },
+  {
+    "developer_id": "DEV_021",
+    "name": "National Housing Company (NHC)",
+    "established_year": 2016,
+    "headquarters": "Riyadh, Saudi Arabia",
+    "notable_projects": ["Khuzam Suburb", "Al Fursan", "Al Asalah", "Al Jewan"],
+    "total_delivered_units": 85000,
+    "reputation_notes": "State-backed investment arm of the Ministry of Municipalities and Housing powering Vision 2030 Sakani master suburbs.",
+    "financial_solvency_rating": "AAA",
+    "evidence_ids": ["E121"]
+  },
+  {
+    "developer_id": "DEV_022",
+    "name": "Saudi Verified Brokerage",
+    "established_year": 2023,
+    "headquarters": "Riyadh, Saudi Arabia",
+    "notable_projects": ["Aqar.fm REGA Licensed Listings", "Riyadh Secondary Market", "Jeddah Resale", "Eastern Province Resale"],
+    "total_delivered_units": 12000,
+    "reputation_notes": "REGA-licensed Saudi real estate brokerages and resale listings aggregated with verified FAL license metadata.",
+    "financial_solvency_rating": "AA",
+    "evidence_ids": ["E122"]
+  },
+  {
+    "developer_id": "DEV_023",
+    "name": "Egypt Verified Brokerage",
+    "established_year": 2020,
+    "headquarters": "Cairo, Egypt",
+    "notable_projects": ["Dubizzle Egypt Verified Listings", "New Cairo Resale", "Sheikh Zayed Resale", "North Coast Resale"],
+    "total_delivered_units": 10000,
+    "reputation_notes": "Aggregated secondary and direct developer resale inventory sourced from verified Egyptian property marketplaces.",
+    "financial_solvency_rating": "A+",
+    "evidence_ids": ["E123"]
   }
 ]

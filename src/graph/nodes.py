@@ -100,15 +100,17 @@ def research_node(state: GraphState) -> GraphState:
 
 def analyze_node(state: GraphState) -> GraphState:
     """
-    Analyzer / Financial Advisor node:
-    Computes macro context, hedonic valuations, deterministic payment schedules with NPV,
-    macro-adjusted real ROI & leveraged IRR, 3 payment strategy archetypes, and ranked advice.
+    Analyzer node:
+    Computes macro context, hybrid Ridge+Comps hedonic valuations, deterministic payment schedules
+    with NPV, macro-adjusted real ROI & leveraged IRR, FX breakeven, and 4-regime scenario stress tests.
     """
     state.phase = WorkflowPhase.ANALYZING
     state.iteration_count += 1
 
     constraints = state.research_plan.constraints_extracted if state.research_plan else {}
-    locs = constraints.get("locations") or state.user_preferences.preferred_locations or ["New Cairo"]
+    locs = constraints.get("locations") or state.user_preferences.preferred_locations or (
+        [state.property_results[0].location] if state.property_results else ["New Cairo"]
+    )
     macro_snap = get_macro_context(locs[0])
     state.macro_context = macro_snap
 
@@ -162,12 +164,13 @@ def analyze_node(state: GraphState) -> GraphState:
     fin_results: list[FinancialAnalysis] = []
     valuations_map: dict[str, PropertyValuationResult] = {}
 
-    for prop in state.property_results[:4]:
+    for prop in state.property_results[:6]:
         prop_macro = get_macro_context(prop.location)
         plan0 = prop.payment_plans[0] if prop.payment_plans else None
         dp_pct = plan0.down_payment_percentage if plan0 else 10.0
         dur_yrs = max(1.0, plan0.duration_years) if plan0 else 8.0
         freq = plan0.installment_frequency if plan0 else "quarterly"
+        rental_start = 1 if (prop.delivery_date and "ready" in prop.delivery_date.lower()) else (2 if (prop.delivery_date and "2027" in prop.delivery_date) else 1)
 
         schedule = calculate_installment_schedule(
             total_price=prop.price,
@@ -187,8 +190,18 @@ def analyze_node(state: GraphState) -> GraphState:
             egp_depreciation_rate=fx_dep,
             bank_cd_annual_rate=cd_rate,
             installment_schedule=schedule,
+            rental_start_year=rental_start,
         )
-        scenarios = run_scenario_analysis(purchase_price=prop.price, baseline_roi=roi)
+        scenarios = run_scenario_analysis(
+            purchase_price=prop.price,
+            baseline_roi=roi,
+            cpi_inflation_rate=cpi,
+            egp_depreciation_rate=fx_dep,
+            bank_cd_annual_rate=cd_rate,
+            installment_schedule=schedule,
+            rental_start_year=rental_start,
+            include_macro_stress=True,
+        )
         val = estimate_property_fair_value(
             location=prop.location,
             property_type=prop.property_type,
@@ -215,7 +228,19 @@ def analyze_node(state: GraphState) -> GraphState:
             )
         )
 
-        # Ensure deterministic financial EvidenceRecords exist for Writer & Critic
+        # Ensure deterministic financial & valuation EvidenceRecords exist for Writer & Critic
+        state.evidence_arsenal.add(
+            EvidenceRecord(
+                evidence_id=f"E-CALC-VAL-{prop.property_id}",
+                task_id="T_ANALYZE_VAL",
+                source_type="financial_calculation",
+                source_reference="ValuationEngine.estimate_property_fair_value",
+                retrieval_method="hybrid_ridge_hedonic_comps",
+                content=val.explanation,
+                confidence=val.confidence_score,
+                metadata={"property_id": prop.property_id, "fair_value_egp": val.predicted_fair_price_egp, "deal_verdict": val.deal_verdict},
+            )
+        )
         state.evidence_arsenal.add(
             EvidenceRecord(
                 evidence_id=f"E-CALC-INST-{prop.property_id}",
@@ -252,8 +277,24 @@ def analyze_node(state: GraphState) -> GraphState:
     if not fin_results and state.query_intent == "financial_calculation" and constraints.get("budget_max"):
         target_p = float(constraints["budget_max"])
         sched = calculate_installment_schedule(total_price=target_p, down_payment_pct=10.0, duration_years=8.0, property_id="CALC_QUERY")
-        roi = estimate_roi(purchase_price=target_p, holding_period_years=holding_years, property_id="CALC_QUERY", installment_schedule=sched)
-        scenarios = run_scenario_analysis(purchase_price=target_p, baseline_roi=roi)
+        roi = estimate_roi(
+            purchase_price=target_p,
+            holding_period_years=holding_years,
+            property_id="CALC_QUERY",
+            cpi_inflation_rate=cpi,
+            egp_depreciation_rate=fx_dep,
+            bank_cd_annual_rate=cd_rate,
+            installment_schedule=sched,
+        )
+        scenarios = run_scenario_analysis(
+            purchase_price=target_p,
+            baseline_roi=roi,
+            cpi_inflation_rate=cpi,
+            egp_depreciation_rate=fx_dep,
+            bank_cd_annual_rate=cd_rate,
+            installment_schedule=sched,
+            include_macro_stress=True,
+        )
         fin_results.append(FinancialAnalysis(property_id="CALC_QUERY", selected_payment_plan=sched, baseline_roi=roi, scenarios=scenarios))
         state.evidence_arsenal.add(
             EvidenceRecord(
@@ -269,6 +310,28 @@ def analyze_node(state: GraphState) -> GraphState:
         )
 
     state.financial_results = fin_results
+    state.agent_trajectory.append({
+        "phase": "analyze",
+        "properties_analyzed": len(fin_results),
+        "valuations_computed": len(state.valuation_results) + len(valuations_map),
+    })
+    return state
+
+
+def advise_node(state: GraphState) -> GraphState:
+    """
+    Financial Advisor Agent node:
+    Synthesizes cross-district options, 3 payment strategy archetypes, closing cash burdens,
+    USD-preserved returns, and Bank CD spreads into ranked, personalized investment advice.
+    """
+    state.phase = WorkflowPhase.ADVISING
+    state.iteration_count += 1
+    state.total_tokens_used += 350
+
+    valuations_map = {fa.property_id: fa.valuation for fa in state.financial_results if fa.valuation is not None}
+    macro_snap = state.macro_context or get_macro_context(
+        state.property_results[0].location if state.property_results else "New Cairo"
+    )
 
     if state.property_results:
         state.advisory_result = generate_investment_advice(
@@ -278,12 +341,25 @@ def analyze_node(state: GraphState) -> GraphState:
             macro=macro_snap,
             valuations=valuations_map,
         )
+        state.evidence_arsenal.add(
+            EvidenceRecord(
+                evidence_id="E-ADV-SYNTHESIS",
+                task_id="T_ADVISE",
+                source_type="financial_calculation",
+                source_reference="FinancialAdvisorEngine.generate_investment_advice",
+                retrieval_method="multi_strategy_cross_district_ranking",
+                content=f"{state.advisory_result.primary_recommendation_summary} | {state.advisory_result.macro_guidance}",
+                confidence=0.95,
+                metadata={"options_count": len(state.advisory_result.recommended_options)},
+            )
+        )
 
+    top_opt = state.advisory_result.recommended_options[0] if (state.advisory_result and state.advisory_result.recommended_options) else None
     state.agent_trajectory.append({
-        "phase": "analyze",
-        "properties_analyzed": len(fin_results),
-        "valuations_computed": len(state.valuation_results) + len(valuations_map),
+        "phase": "advise",
         "advisory_ranked": len(state.advisory_result.recommended_options) if state.advisory_result else 0,
+        "top_property": top_opt.project_name if top_opt else None,
+        "top_strategy": top_opt.recommended_strategy.strategy_name if top_opt else None,
     })
     return state
 

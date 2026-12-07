@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" width="1440" height="900">
+  <rect width="1440" height="900" fill="#E2E8F0"/>
+  <text x="64" y="62" fill="#0E1B2E" font-family="Inter, sans-serif" font-size="26" font-weight="800">Mobile &amp; Bilingual Arabic RTL Design Spec</text>
+  <text x="64" y="88" fill="#475569" font-family="Inter, sans-serif" font-size="14">390×844 Responsive Mobile Frames · Inter + Cairo RTL Typography · Synchronized with src/web/styles.css</text>
+
+  <!-- Frame 1: Mobile English Research & Advisor -->
+  <rect x="140" y="122" width="390" height="740" rx="34" fill="#0E1B2E" stroke="#1E293B" stroke-width="6"/>
+  <rect x="154" y="138" width="362" height="708" rx="26" fill="#F8FAFC"/>
+  <rect x="154" y="138" width="362" height="62" rx="26" fill="#0E1B2E"/>
+  <text x="180" y="176" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="15" font-weight="800">☰ ATLAS AQAR</text>
+  <rect x="372" y="156" width="124" height="26" rx="13" fill="#059669"/><text x="434" y="173" text-anchor="middle" fill="#FFF" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">CRITIC 98.4%</text>
+
+  <rect x="172" y="218" width="326" height="108" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="188" y="242" fill="#0F172A" font-family="Inter, sans-serif" font-size="12" font-weight="700">Cross-District Investment Prompt</text>
+  <text x="188" y="264" fill="#475569" font-family="Inter, sans-serif" font-size="11">Invest 15M EGP across Egypt: compare</text>
+  <text x="188" y="280" fill="#475569" font-family="Inter, sans-serif" font-size="11">cash vs balanced vs leveraged plans.</text>
+  <rect x="188" y="292" width="130" height="24" rx="6" fill="#163254"/><text x="253" y="308" text-anchor="middle" fill="#FFF" font-family="Inter, sans-serif" font-size="11" font-weight="600">Launch Pipeline</text>
+
+  <rect x="172" y="340" width="156" height="76" rx="10" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="186" y="364" fill="#64748B" font-family="Inter, sans-serif" font-size="10" font-weight="700">TOP LEVERAGED IRR</text>
+  <text x="186" y="396" fill="#059669" font-family="JetBrains Mono, monospace" font-size="20" font-weight="800">69.3%/yr</text>
+
+  <rect x="342" y="340" width="156" height="76" rx="10" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="356" y="364" fill="#64748B" font-family="Inter, sans-serif" font-size="10" font-weight="700">USD-ADJ RETURN</text>
+  <text x="356" y="396" fill="#163254" font-family="JetBrains Mono, monospace" font-size="20" font-weight="800">+58.3%</text>
+
+  <rect x="172" y="432" width="326" height="170" rx="12" fill="#ECFDF5" stroke="#C9973E" stroke-width="1.5"/>
+  <text x="188" y="458" fill="#065F46" font-family="Inter, sans-serif" font-size="11" font-weight="800">TOP PICK (#1) · MADINATY B14 (TMG AAA)</text>
+  <text x="188" y="482" fill="#0F172A" font-family="Inter, sans-serif" font-size="14" font-weight="700">Back-Loaded Leveraged (10-Yr)</text>
+  <text x="188" y="506" fill="#334155" font-family="JetBrains Mono, monospace" font-size="11">DP: 380K EGP | Closing: 1.18M EGP</text>
+  <text x="188" y="526" fill="#334155" font-family="JetBrains Mono, monospace" font-size="11">Monthly Eq: 60,167 EGP (Affordable)</text>
+  <rect x="188" y="548" width="144" height="24" rx="6" fill="#059669"/><text x="260" y="564" text-anchor="middle" fill="#FFF" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">[E-PROP-PROP_019]</text>
+  <rect x="342" y="548" width="136" height="24" rx="6" fill="#163254"/><text x="410" y="564" text-anchor="middle" fill="#FFF" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">[E-ADV-SYNTHESIS]</text>
+
+  <rect x="172" y="618" width="326" height="122" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="188" y="644" fill="#0F172A" font-family="Inter, sans-serif" font-size="12" font-weight="700">7-Point Critic Audit &amp; Feedback</text>
+  <text x="188" y="668" fill="#059669" font-family="Inter, sans-serif" font-size="11" font-weight="600">✓ 7/7 Gates Passed · 0.0% Unsupported</text>
+  <rect x="188" y="688" width="136" height="32" rx="8" fill="#ECFDF5" stroke="#059669"/><text x="256" y="708" text-anchor="middle" fill="#065F46" font-family="Inter, sans-serif" font-size="11" font-weight="700">Helpful (5/5)</text>
+  <rect x="338" y="688" width="142" height="32" rx="8" fill="#FEF3C7" stroke="#C9973E"/><text x="409" y="708" text-anchor="middle" fill="#92400E" font-family="Inter, sans-serif" font-size="11" font-weight="700">Edit 9 Sections</text>
+
+  <!-- Frame 2: Mobile Arabic RTL Dark Mode -->
+  <rect x="860" y="122" width="390" height="740" rx="34" fill="#0E1B2E" stroke="#1E293B" stroke-width="6"/>
+  <rect x="874" y="138" width="362" height="708" rx="26" fill="#0B1220"/>
+  <rect x="874" y="138" width="362" height="62" rx="26" fill="#080E1A"/>
+  <text x="1210" y="176" text-anchor="end" fill="#FFFFFF" font-family="Cairo, sans-serif" font-size="15" font-weight="800">أطلس عقار ☰</text>
+  <rect x="894" y="156" width="128" height="26" rx="13" fill="#059669"/><text x="958" y="173" text-anchor="middle" fill="#FFF" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">تدقيق 98.4%</text>
+
+  <rect x="892" y="218" width="326" height="108" rx="12" fill="#131F35" stroke="#263859"/>
+  <text x="1200" y="244" text-anchor="end" fill="#E8C47A" font-family="Cairo, sans-serif" font-size="13" font-weight="700">ملف المستثمر والبحث الذكي</text>
+  <text x="1200" y="268" text-anchor="end" fill="#CBD5E1" font-family="Cairo, sans-serif" font-size="11">أين أستثمر 15 مليون جنيه في مصر؟</text>
+  <text x="1200" y="286" text-anchor="end" fill="#94A3B8" font-family="Cairo, sans-serif" font-size="11">مقارنة الكاش مقابل الأقساط والعملة</text>
+  <rect x="1068" y="294" width="132" height="24" rx="6" fill="#C9973E"/><text x="1134" y="310" text-anchor="middle" fill="#0E1B2E" font-family="Cairo, sans-serif" font-size="11" font-weight="700">تشغيل الوكلاء</text>
+
+  <rect x="892" y="340" width="156" height="76" rx="10" fill="#131F35" stroke="#263859"/>
+  <text x="1032" y="364" text-anchor="end" fill="#94A3B8" font-family="Cairo, sans-serif" font-size="10" font-weight="700">العائد الحقيقي</text>
+  <text x="1032" y="396" text-anchor="end" fill="#34D399" font-family="JetBrains Mono, monospace" font-size="20" font-weight="800">+13.5%</text>
+
+  <rect x="1062" y="340" width="156" height="76" rx="10" fill="#131F35" stroke="#263859"/>
+  <text x="1202" y="364" text-anchor="end" fill="#94A3B8" font-family="Cairo, sans-serif" font-size="10" font-weight="700">السعر العادل</text>
+  <text x="1202" y="396" text-anchor="end" fill="#E8C47A" font-family="JetBrains Mono, monospace" font-size="20" font-weight="800">10.5M</text>
+
+  <rect x="892" y="432" width="326" height="170" rx="12" fill="#163254" stroke="#C9973E" stroke-width="1.5"/>
+  <text x="1200" y="458" text-anchor="end" fill="#E8C47A" font-family="Cairo, sans-serif" font-size="12" font-weight="800">التقييم السعري العادل (Ridge + Comps)</text>
+  <text x="1200" y="484" text-anchor="end" fill="#FFFFFF" font-family="Cairo, sans-serif" font-size="14" font-weight="700">تنبيه: السعر المطلوب أعلى من القيمة العادلة</text>
+  <text x="1200" y="510" text-anchor="end" fill="#CBD5E1" font-family="Cairo, sans-serif" font-size="11">العادل: 10.54M ج.م · المطلوب: 19.0M ج.م</text>
+  <text x="1200" y="530" text-anchor="end" fill="#34D399" font-family="Cairo, sans-serif" font-size="11">صافي القيمة الحالية (نقدي): 8.22M ج.م</text>
+  <rect x="1066" y="550" width="134" height="24" rx="6" fill="#059669"/><text x="1133" y="566" text-anchor="middle" fill="#FFF" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">LOOCV R²=0.879</text>
+
+  <rect x="892" y="618" width="326" height="122" rx="12" fill="#131F35" stroke="#263859"/>
+  <text x="1200" y="644" text-anchor="end" fill="#FFFFFF" font-family="Cairo, sans-serif" font-size="12" font-weight="700">التحقق السباعي وحماية الصرف</text>
+  <text x="1200" y="668" text-anchor="end" fill="#34D399" font-family="Cairo, sans-serif" font-size="11">✓ 100% دقة الاستشهادات · تحوط الدولار 50.5</text>
+  <rect x="908" y="688" width="292" height="32" rx="8" fill="#0E1B2E" stroke="#C9973E"/><text x="1054" y="708" text-anchor="middle" fill="#E8C47A" font-family="Cairo, sans-serif" font-size="11" font-weight="700">تحرير التقرير المعتمد (HITL)</text>
+</svg>

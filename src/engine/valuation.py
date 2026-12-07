@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any
 import numpy as np
 from config.settings import settings
-from src.engine.macro import get_macro_context, normalize_district_name
+from src.engine.macro import get_macro_context, infer_country_from_location, normalize_district_name
 from src.models.financial import ComparableMatch, PropertyValuationResult
 from src.models.property import Developer, PropertyListing
 
@@ -46,6 +46,11 @@ CANONICAL_DISTRICTS: list[str] = [
     "Mostakbal City",
     "North Coast",
     "Capital Gardens / East Cairo",
+    "Riyadh",
+    "Jeddah",
+    "Al Khobar",
+    "Dammam",
+    "Diriyah",
 ]
 
 PROPERTY_TYPE_GROUPS: dict[str, str] = {
@@ -185,10 +190,11 @@ def _fit_ridge_ppsqm(
     target_vec: np.ndarray,
     dev_ratings: dict[str, str],
     ridge_alpha: float = 2.0,
+    country: str = "EG",
 ) -> float:
     """Fits closed-form Weighted Ridge Regression on log(price_per_sqm) and predicts target."""
     if len(train_props) < 5:
-        return 75_000.0
+        return 7200.0 if country == "SA" else 75_000.0
 
     X_rows = []
     y_vals = []
@@ -223,7 +229,8 @@ def _fit_ridge_ppsqm(
     XtWy = X.T @ W @ y
     beta = np.linalg.solve(XtWX, XtWy)
     pred_log = float(target_vec @ beta)
-    return float(math.exp(max(9.5, min(12.6, pred_log))))
+    lo_log, hi_log = (7.4, 10.6) if country == "SA" else (9.5, 12.6)
+    return float(math.exp(max(lo_log, min(hi_log, pred_log))))
 
 
 def estimate_property_fair_value(
@@ -251,8 +258,10 @@ def estimate_property_fair_value(
         raise ValueError("area_sqm must be positive.")
 
     props, dev_ratings = _load_properties_and_devs(properties_path, developers_path)
+    target_country = infer_country_from_location(location)
     target_district = normalize_district_name(location)
     macro = get_macro_context(target_district)
+    currency = macro.currency
     target_type = property_type.lower().strip()
     target_fin = finishing.lower().strip() if finishing in FINISHING_MULTIPLIERS else "semi_finished"
 
@@ -267,6 +276,8 @@ def estimate_property_fair_value(
 
     for p in props:
         if exclude_property_id and p.property_id == exclude_property_id:
+            continue
+        if p.country != target_country:
             continue
 
         comp_district = normalize_district_name(p.location)
@@ -356,38 +367,50 @@ def estimate_property_fair_value(
         plan_years=target_plan_years,
         dev_ratings=dev_ratings,
     )
-    ridge_raw_ppsqm = _fit_ridge_ppsqm(train_props, train_weights, target_vec, dev_ratings)
+    ridge_raw_ppsqm = _fit_ridge_ppsqm(train_props, train_weights, target_vec, dev_ratings, country=target_country)
     macro_adjusted_ppsqm = macro.district_median_price_per_sqm * target_fin_mult * target_deliv_mult
     ridge_ppsqm = round(
         max(0.45 * macro_adjusted_ppsqm, min(2.2 * macro_adjusted_ppsqm, ridge_raw_ppsqm)),
         2,
     )
 
-    # Blend similarity-weighted comps, Ridge hedonic model, and macro anchor
-    max_sim = max((c.similarity_score for c in top_comps), default=0.2)
-    comp_weight = min(0.65, max(0.32, max_sim * 0.72))
-    ridge_weight = 0.25
-    macro_weight = max(0.05, 1.0 - comp_weight - ridge_weight)
-    predicted_ppsqm = round(
-        comp_weight * comp_weighted_ppsqm
-        + ridge_weight * ridge_ppsqm
-        + macro_weight * macro_adjusted_ppsqm,
-        2,
-    )
-    predicted_price = round(predicted_ppsqm * area_sqm, 2)
-    comps_price = round(comp_weighted_ppsqm * area_sqm, 2)
-    ridge_price = round(ridge_ppsqm * area_sqm, 2)
+    if not top_comps:
+        predicted_ppsqm = round(macro_adjusted_ppsqm, 2)
+        comp_weighted_ppsqm = predicted_ppsqm
+        predicted_price = round(predicted_ppsqm * area_sqm, 2)
+        comps_price = predicted_price
+        ridge_price = predicted_price
+        comp_weight = 0.0
+        ridge_weight = 0.0
+        val_low = round(predicted_price * 0.88, 2)
+        val_high = round(predicted_price * 1.12, 2)
+        rel_std = 0.12
+    else:
+        # Blend similarity-weighted comps, Ridge hedonic model, and macro anchor
+        max_sim = max((c.similarity_score for c in top_comps), default=0.2)
+        comp_weight = min(0.65, max(0.32, max_sim * 0.72))
+        ridge_weight = 0.25
+        macro_weight = max(0.05, 1.0 - comp_weight - ridge_weight)
+        predicted_ppsqm = round(
+            comp_weight * comp_weighted_ppsqm
+            + ridge_weight * ridge_ppsqm
+            + macro_weight * macro_adjusted_ppsqm,
+            2,
+        )
+        predicted_price = round(predicted_ppsqm * area_sqm, 2)
+        comps_price = round(comp_weighted_ppsqm * area_sqm, 2)
+        ridge_price = round(ridge_ppsqm * area_sqm, 2)
 
-    # Confidence band from comparable + model dispersion (minimum +/- 6%)
-    variance = sum(
-        max(0.01, c.similarity_score ** 1.5) * ((c.adjusted_price_per_sqm - predicted_ppsqm) ** 2)
-        for c in top_comps
-    ) / weight_sum
-    model_spread = abs(comp_weighted_ppsqm - ridge_ppsqm) * 0.35
-    total_std = math.sqrt(variance + model_spread ** 2)
-    rel_std = min(0.22, max(0.06, (total_std / predicted_ppsqm) if predicted_ppsqm > 0 else 0.10))
-    val_low = round(predicted_price * (1.0 - rel_std), 2)
-    val_high = round(predicted_price * (1.0 + rel_std), 2)
+        # Confidence band from comparable + model dispersion (minimum +/- 6%)
+        variance = sum(
+            max(0.01, c.similarity_score ** 1.5) * ((c.adjusted_price_per_sqm - predicted_ppsqm) ** 2)
+            for c in top_comps
+        ) / weight_sum
+        model_spread = abs(comp_weighted_ppsqm - ridge_ppsqm) * 0.35
+        total_std = math.sqrt(variance + model_spread ** 2)
+        rel_std = min(0.22, max(0.06, (total_std / predicted_ppsqm) if predicted_ppsqm > 0 else 0.10))
+        val_low = round(predicted_price * (1.0 - rel_std), 2)
+        val_high = round(predicted_price * (1.0 + rel_std), 2)
 
     npv_cash_equiv = round(predicted_price * 0.78, 2)
 
@@ -414,22 +437,22 @@ def estimate_property_fair_value(
         "hedonic_comps_residual_pct": round(((predicted_ppsqm - macro_adjusted_ppsqm) / max(1.0, macro_adjusted_ppsqm)) * 100.0, 1),
     }
 
-    loocv_mape = compute_valuation_loocv()["mape_pct"] if include_loocv and not properties_path else None
+    loocv_mape = compute_valuation_loocv(target_country)["mape_pct"] if include_loocv and not properties_path else None
 
     if deal_verdict == "undervalued" and asking_price_egp is not None:
-        verdict_phrase = f"Asking price ({asking_price_egp:,.0f} EGP) is {abs(over_under_pct or 0):.1f}% BELOW fair value (attractive bargain)."
+        verdict_phrase = f"Asking price ({asking_price_egp:,.0f} {currency}) is {abs(over_under_pct or 0):.1f}% BELOW fair value (attractive bargain)."
     elif deal_verdict == "fair_value" and asking_price_egp is not None:
-        verdict_phrase = f"Asking price ({asking_price_egp:,.0f} EGP) aligns within +/-8% of fair market value ({over_under_pct or 0:+.1f}%)."
+        verdict_phrase = f"Asking price ({asking_price_egp:,.0f} {currency}) aligns within +/-8% of fair market value ({over_under_pct or 0:+.1f}%)."
     elif deal_verdict == "overpriced" and asking_price_egp is not None:
-        verdict_phrase = f"Asking price ({asking_price_egp:,.0f} EGP) carries a {over_under_pct or 0:+.1f}% premium above comparable fair value."
+        verdict_phrase = f"Asking price ({asking_price_egp:,.0f} {currency}) carries a {over_under_pct or 0:+.1f}% premium above comparable fair value."
     else:
-        verdict_phrase = f"Estimated fair market value is {predicted_price:,.0f} EGP ({predicted_ppsqm:,.0f} EGP/sqm)."
+        verdict_phrase = f"Estimated fair market value is {predicted_price:,.0f} {currency} ({predicted_ppsqm:,.0f} {currency}/sqm)."
 
     explanation = (
-        f"Hybrid Ridge + Comparable valuation in {target_district} for {area_sqm:.0f} sqm {target_type} "
+        f"Hybrid Ridge + Comparable valuation in {target_district} ({target_country}) for {area_sqm:.0f} sqm {target_type} "
         f"({target_fin}, delivery {delivery_status}): {verdict_phrase} "
-        f"Fair range: {val_low:,.0f} - {val_high:,.0f} EGP; Ridge estimate {ridge_price:,.0f} EGP, "
-        f"Comps estimate {comps_price:,.0f} EGP, cash-equivalent NPV ~{npv_cash_equiv:,.0f} EGP."
+        f"Fair range: {val_low:,.0f} - {val_high:,.0f} {currency}; Ridge estimate {ridge_price:,.0f} {currency}, "
+        f"Comps estimate {comps_price:,.0f} {currency}, cash-equivalent NPV ~{npv_cash_equiv:,.0f} {currency}."
     )
 
     ev_ids = [f"E-PROP-{c.property_id}" for c in top_comps[:3]] + list(macro.evidence_ids)
@@ -437,6 +460,8 @@ def estimate_property_fair_value(
     return PropertyValuationResult(
         location=target_district,
         sub_location=sub_location,
+        country=target_country,
+        currency=currency,
         property_type=target_type,
         area_sqm=area_sqm,
         bedrooms=bedrooms,
@@ -469,13 +494,14 @@ def estimate_property_fair_value(
     )
 
 
-@lru_cache(maxsize=2)
-def compute_valuation_loocv() -> dict[str, Any]:
+@lru_cache(maxsize=4)
+def compute_valuation_loocv(country: str = "EG") -> dict[str, Any]:
     """
-    Runs true Leave-One-Out Cross-Validation (LOOCV) across the verified property catalog.
+    Runs true Leave-One-Out Cross-Validation (LOOCV) across verified listings for a single country.
     Each unit's fair price is predicted while strictly excluding that unit from training/comps.
     """
-    props, _ = _load_properties_and_devs()
+    all_props, _ = _load_properties_and_devs()
+    props = [p for p in all_props if p.country == country][:50]
     if not props:
         return {"sample_size": 0, "mae_egp": 0.0, "mape_pct": 0.0, "median_ape_pct": 0.0, "r2_score": 0.0, "within_20pct_rate": 0.0}
 

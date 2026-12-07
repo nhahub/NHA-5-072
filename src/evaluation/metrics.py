@@ -1,6 +1,6 @@
 import re
 from typing import Any
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 from src.agents.critic import CriticAgent
 from src.engine.validators import (
     validate_advisor_integrity,
@@ -9,8 +9,9 @@ from src.engine.validators import (
     validate_valuation_consistency,
 )
 from src.models.evidence import EvidenceArsenal, EvidenceRecord
+from src.models.property import PropertyListing
 from src.models.report import CitedClaim, DraftReport, ReportSection
-from src.models.research import ResearchPlan, ResearchTask
+from src.models.research import ResearchPlan, ResearchTask, UserPreferences
 from src.models.state import GraphState
 
 
@@ -33,13 +34,17 @@ class RAGASCaseMetrics(BaseModel):
     latency_sec: float
 
 
+def _norm_num_token(tok: str) -> str:
+    return tok.replace(",", "").rstrip(".")
+
+
 def compute_ragas_metrics(state: GraphState, benchmark: dict[str, Any]) -> dict[str, float]:
     """
-    Computes programmatic RAGAS-aligned metrics without hardcoded shortcuts:
-    - context_precision: fraction of retrieved evidence records aligned with query location/intent/keywords
-    - context_recall: fraction of expected benchmark keywords covered in EvidenceArsenal
-    - faithfulness: fraction of CitedClaims whose key factual/numeric tokens appear in cited EvidenceRecords
-    - answer_relevance: alignment of final report narrative with expected domain keywords and intent
+    Computes strict, non-inflated RAGAS-aligned and deterministic verification metrics:
+    - context_precision: fraction of retrieved records strictly aligned with query location/type/domain tokens
+    - context_recall: weighted coverage of expected benchmark keywords & domain evidence types
+    - faithfulness: requires BOTH numeric token match and >= 35% key semantic token overlap vs cited records
+    - answer_relevance: keyword coverage + intent-specific structural completeness (e.g. IRR/Bank CD/verdict)
     - financial_accuracy_pct: true verification pass rate across installment, ROI, valuation, and advisor validators
     """
     arsenal = state.evidence_arsenal
@@ -47,20 +52,19 @@ def compute_ragas_metrics(state: GraphState, benchmark: dict[str, Any]) -> dict[
     exp_loc = (benchmark.get("expected_location") or "").lower()
     exp_type = (benchmark.get("expected_property_type") or "").lower()
     exp_keywords = [k.lower() for k in benchmark.get("expected_keywords", [])]
-    query_tokens = {t for t in re.findall(r"[a-zA-Z]{4,}", state.user_query.lower())}
+    stop = {"find", "with", "under", "over", "what", "where", "should", "best", "compare", "calculate", "evaluate", "predict", "check", "egypt", "million"}
+    query_tokens = {t for t in re.findall(r"[a-zA-Z]{4,}", state.user_query.lower())} - stop
 
-    # 1. Context Precision
+    # 1. Context Precision (no free pass for irrelevant records)
     if records:
         relevant_recs = 0
         for rec in records:
             txt = (rec.content + " " + str(rec.metadata)).lower()
-            if (
-                (exp_loc and exp_loc in txt)
-                or (exp_type and exp_type in txt)
-                or rec.source_type in ("financial_calculation", "developer_tool")
-                or any(kw in txt for kw in exp_keywords)
-                or len(query_tokens & set(re.findall(r"[a-zA-Z]{4,}", txt))) >= 2
-            ):
+            loc_hit = bool(exp_loc and exp_loc in txt)
+            type_hit = bool(exp_type and exp_type in txt)
+            kw_hit = any(kw in txt for kw in exp_keywords)
+            q_overlap = len(query_tokens & set(re.findall(r"[a-zA-Z]{4,}", txt)))
+            if loc_hit or kw_hit or (type_hit and q_overlap >= 1) or q_overlap >= 3:
                 relevant_recs += 1
         context_precision = round(relevant_recs / len(records), 4)
     else:
@@ -68,18 +72,18 @@ def compute_ragas_metrics(state: GraphState, benchmark: dict[str, Any]) -> dict[
 
     # 2. Context Recall
     combined_arsenal_text = " ".join((r.content + " " + str(r.metadata)).lower() for r in records)
-    if state.final_report:
-        report_text_all = " ".join(s.content.lower() for s in state.final_report.sections)
-    else:
-        report_text_all = ""
+    report_text_all = " ".join(s.content.lower() for s in state.final_report.sections) if state.final_report else ""
 
     if exp_keywords:
-        hits = sum(1 for kw in exp_keywords if kw in combined_arsenal_text or kw in report_text_all)
-        context_recall = round(hits / len(exp_keywords), 4)
+        hits = sum(1 for kw in exp_keywords if kw in combined_arsenal_text)
+        kw_recall = hits / len(exp_keywords)
+        # Also verify domain artifact coverage
+        has_prop_or_diag = any(r.source_type in ("property_tool", "rag_retrieval", "financial_calculation") for r in records)
+        context_recall = round(0.8 * kw_recall + (0.2 if has_prop_or_diag else 0.0), 4)
     else:
         context_recall = 1.0 if records else 0.0
 
-    # 3. Faithfulness (Verify every CitedClaim against its linked EvidenceRecords)
+    # 3. Faithfulness (strict numeric + semantic overlap against cited EvidenceRecords)
     claims: list[CitedClaim] = []
     if state.final_report:
         for sec in state.final_report.sections:
@@ -98,26 +102,41 @@ def compute_ragas_metrics(state: GraphState, benchmark: dict[str, Any]) -> dict[
             if not ev_texts:
                 continue
             ev_blob = " ".join(ev_texts)
-            c_tokens = set(re.findall(r"[a-zA-Z]{4,}|\d[\d,\.]{2,}", c.claim_text.lower())) - {
-                "research", "completed", "identified", "report", "analysis", "verified", "with", "from"
+
+            c_words = set(re.findall(r"[a-zA-Z]{4,}", c.claim_text.lower())) - {
+                "research", "completed", "identified", "report", "analysis", "verified", "with", "from", "options", "matched"
             }
-            ev_tokens = set(re.findall(r"[a-zA-Z]{4,}|\d[\d,\.]{2,}", ev_blob))
-            if not c_tokens or len(c_tokens & ev_tokens) >= 1:
+            ev_words = set(re.findall(r"[a-zA-Z]{4,}", ev_blob))
+            word_ratio = (len(c_words & ev_words) / len(c_words)) if c_words else 1.0
+
+            c_nums = {_norm_num_token(n) for n in re.findall(r"\b\d[\d,\.]*\b", c.claim_text) if len(_norm_num_token(n)) >= 3}
+            ev_nums = {_norm_num_token(n) for n in re.findall(r"\b\d[\d,\.]*\b", ev_blob)}
+            nums_ok = all((n in ev_nums or n in ev_blob) for n in c_nums) if c_nums else True
+
+            if word_ratio >= 0.35 and nums_ok:
                 faithful_claims += 1
         faithfulness = round(faithful_claims / len(claims), 4)
     else:
         faithfulness = 1.0 if state.phase.value == "insufficient_evidence" else 0.0
 
-    # 4. Answer Relevance
-    if state.final_report and exp_keywords:
-        ans_hits = sum(1 for kw in exp_keywords if kw in report_text_all)
-        answer_relevance = round(ans_hits / len(exp_keywords), 4)
-    elif state.final_report and len(state.final_report.sections) == 9:
-        answer_relevance = 0.85
+    # 4. Answer Relevance (keywords + intent-specific richness)
+    if state.final_report:
+        kw_score = (sum(1 for kw in exp_keywords if kw in report_text_all) / len(exp_keywords)) if exp_keywords else 0.85
+        cat = benchmark.get("category", "normal")
+        intent_bonus = 0.0
+        if cat == "advisory" and ("irr" in report_text_all and "bank cd" in report_text_all):
+            intent_bonus = 1.0
+        elif cat == "valuation" and ("fair" in report_text_all and ("overpriced" in report_text_all or "undervalued" in report_text_all or "fair market" in report_text_all)):
+            intent_bonus = 1.0
+        elif cat in ("unanswerable", "adversarial") and ("0 verified" in report_text_all or "insufficient" in report_text_all or len(state.final_report.sections) == 9):
+            intent_bonus = 1.0
+        elif len(state.final_report.sections) == 9:
+            intent_bonus = 1.0
+        answer_relevance = round(0.75 * kw_score + 0.25 * intent_bonus, 4)
     else:
         answer_relevance = 0.0
 
-    # 5. Real Financial Accuracy (never hardcoded!)
+    # 5. Real Financial Accuracy (never hardcoded)
     fin_total = 0
     fin_ok = 0
     for fa in state.financial_results:
@@ -152,8 +171,8 @@ def compute_ragas_metrics(state: GraphState, benchmark: dict[str, Any]) -> dict[
 
 def run_critic_adversarial_efficacy_check() -> dict[str, Any]:
     """
-    Tests CriticAgent against intentionally corrupted drafts to prove Critic genuinely catches defects
-    (not rubber-stamping 100%). Returns detection rate across 3 flaw classes.
+    Tests CriticAgent against 5 intentionally corrupted drafts across distinct failure classes
+    to prove Critic genuinely enforces citations, structure, constraints, and conflict disclosure.
     """
     critic = CriticAgent()
     arsenal = EvidenceArsenal()
@@ -190,7 +209,7 @@ def run_critic_adversarial_efficacy_check() -> dict[str, Any]:
         plan_id="PLAN_TEST",
         original_query="Test query",
         interpreted_intent="Test",
-        tasks=[ResearchTask(task_id="T01", description="Search", task_type="property_search", completion_criteria="Find")],
+        tasks=[ResearchTask(task_id="T01", description="Search", task_type="property_search", completion_criteria="Find", status="completed")],
         execution_order=["T01"],
     )
 
@@ -206,7 +225,15 @@ def run_critic_adversarial_efficacy_check() -> dict[str, Any]:
             ("uncertainty_limitations", "8. Uncertainty & Limitations"),
             ("final_synthesis", "9. Final Synthesis & Advisory Recommendation"),
         ]
-        return [ReportSection(section_type=t, title=title, content="Mivida New Cairo 14,500,000 EGP [E001].", cited_claims=[]) for t, title in types]  # type: ignore[arg-type]
+        return [
+            ReportSection(
+                section_type=t,  # type: ignore[arg-type]
+                title=title,
+                content="Mivida New Cairo 14,500,000 EGP [E001].",
+                cited_claims=[CitedClaim(claim_text="Mivida New Cairo 14,500,000 EGP.", evidence_ids=["E001"])] if t == "executive_summary" else [],
+            )
+            for t, title in types
+        ]
 
     # Case A: Fabricated Citation ID
     secs_a = _base_sections()
@@ -217,24 +244,63 @@ def run_critic_adversarial_efficacy_check() -> dict[str, Any]:
     secs_b = _base_sections()[:-1]
     res_b = critic.critique(DraftReport(sections=secs_b), arsenal, plan)
 
-    # Case C: Uncited Quantitative Claims
+    # Case C: Uncited Quantitative Narrative Line (even when section has metadata CitedClaim)
     secs_c = _base_sections()
+    secs_c[4].cited_claims = [CitedClaim(claim_text="Mivida costs 14,500,000 EGP.", evidence_ids=["E001"])]
     secs_c[4].content = "Down payment is 5,000,000 EGP and monthly payment is 125,000 EGP over 10 years."
     res_c = critic.critique(DraftReport(sections=secs_c), arsenal, plan)
+
+    # Case D: Over-Budget & Bedroom Constraint Violation
+    secs_d = _base_sections()
+    prefs_d = UserPreferences(budget_max=10_000_000.0, min_bedrooms=4)
+    props_d = [
+        PropertyListing(
+            property_id="PROP_001",
+            project_name="Mivida",
+            developer_name="Emaar Misr",
+            property_type="apartment",
+            location="New Cairo",
+            area_sqm=170.0,
+            bedrooms=3,
+            price=14_500_000.0,
+            price_per_sqm=85294.12,
+        )
+    ]
+    res_d = critic.critique(DraftReport(sections=secs_d), arsenal, plan, preferences=prefs_d, properties=props_d)
+
+    # Case E: Undisclosed Cross-Source Price Conflict
+    arsenal_e = EvidenceArsenal()
+    for r in arsenal.records:
+        arsenal_e.add(r)
+    arsenal_e.add(
+        EvidenceRecord(
+            evidence_id="E004",
+            task_id="T01",
+            source_type="web_search",
+            source_reference="web_listing",
+            content="Mivida listed at 16,900,000 EGP.",
+            metadata={"property_id": "PROP_001", "price": 16_900_000.0},
+        )
+    )
+    res_e = critic.critique(DraftReport(sections=_base_sections()), arsenal_e, plan)
 
     caught = sum([
         res_a.verdict == "reject",
         res_b.verdict == "reject",
         not res_c.checks_passed.get("5_unsupported_claims", True),
+        not res_d.checks_passed.get("4_constraint_satisfaction", True),
+        not res_e.checks_passed.get("6_conflicting_sources", True),
     ])
 
     return {
-        "total_flawed_cases": 3,
+        "total_flawed_cases": 5,
         "defects_caught": caught,
-        "detection_rate_pct": round((caught / 3.0) * 100.0, 1),
+        "detection_rate_pct": round((caught / 5.0) * 100.0, 1),
         "details": {
             "fabricated_citation_verdict": res_a.verdict,
             "missing_section_verdict": res_b.verdict,
             "uncited_quant_caught": not res_c.checks_passed.get("5_unsupported_claims", True),
+            "constraint_violation_caught": not res_d.checks_passed.get("4_constraint_satisfaction", True),
+            "source_conflict_caught": not res_e.checks_passed.get("6_conflicting_sources", True),
         },
     }

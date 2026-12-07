@@ -164,12 +164,11 @@ class CriticAgent:
                     line = raw_line.strip()
                     if not line or line.startswith("|") or line.startswith("#") or line.startswith("---"):
                         continue
-                    has_quant = bool(re.search(r"\b\d[\d,\.]*\s*(?:egp|%|sqm|years?|yrs?)\b", line, re.IGNORECASE))
+                    has_quant = bool(re.search(r"\b\d[\d,\.]*\s*(?:egp|sar|usd|%|sqm|years?|yrs?)\b", line, re.IGNORECASE))
                     if has_quant:
                         material_sentences += 1
                         line_cites = _extract_bracket_ids(line)
-                        sec_has_cites = len(sec.cited_claims) > 0 and any(c.evidence_ids for c in sec.cited_claims)
-                        if not line_cites and not sec_has_cites:
+                        if not line_cites:
                             unsupported_sentences += 1
 
         if unsupported_sentences > 0:

@@ -12,6 +12,7 @@ details_tool = PropertyDetailsTool()
 def search_properties(req: PropertySearchRequest) -> list[dict]:
     params = PropertySearchParams(
         location=req.location,
+        country=req.country,
         property_type=req.property_type,
         min_price=req.min_price,
         max_price=req.max_price,

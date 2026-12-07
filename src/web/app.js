@@ -2,28 +2,33 @@
 // Connected live to FastAPI backend endpoints (/api/v1/*)
 
 const PRESETS = {
+  crossdistrict: "Where should I invest up to 15M EGP across Egypt? Compare front-loaded cash vs balanced vs back-loaded leveraged strategies.",
   advisor: "Where should I invest up to 15M EGP in New Cairo? Compare front-loaded cash vs balanced vs back-loaded leveraged strategies.",
+  riyadh: "Where should I invest up to 2.5M SAR in Riyadh, Saudi Arabia? Compare cash vs balanced vs Saudi mortgage strategies.",
   valuation: "I found a 160 sqm 3-bedroom semi-finished apartment in New Cairo asking 19 million EGP — is this a fair price or overpriced?",
   coastal: "Look for a 2-bedroom chalet in North Coast under 13M EGP and assess Ras El Hekma rental yields vs bank CDs.",
   impossible: "Find me a beachfront palace in downtown Cairo overlooking the Mediterranean for under 50,000 EGP."
 };
 
+const SA_LOCS = new Set(["Riyadh", "Jeddah", "Al Khobar", "Dammam", "Diriyah"]);
+const currencyForLocation = (loc) => (SA_LOCS.has(loc) ? "SAR" : "EGP");
+
 const VIEW_META = {
   research: {
-    en: ["Research & Investment Advisor Console", "Bounded LangGraph pipeline · Hedonic valuation · Macro FX/CBE benchmarking · 7-Point Critic Audit"],
-    ar: ["وحدة البحث والمستشار الاستثماري الذكي", "مسار LangGraph متعدد الوكلاء · التقييم العادل · مؤشرات الاقتصاد الكلي · التحقق السباعي"]
+    en: ["Research & Investment Advisor Console", "Bounded LangGraph pipeline · Hedonic valuation · Egypt CBE & Saudi SAMA macro benchmarking · 7-Point Critic"],
+    ar: ["وحدة البحث والمستشار الاستثماري الذكي", "مسار LangGraph متعدد الوكلاء · التقييم العادل · مؤشرات مصر والسعودية · التحقق السباعي"]
   },
   valuation: {
-    en: ["Hedonic Fair-Value & Property Lab", "Comparable-adjusted pricing across finishing tier, delivery horizon & developer liquidity"],
-    ar: ["مختبر التقييم السعري العادل (Hedonic Valuation)", "تحليل الأسعار بالمقارنة مع التشطيب وموعد الاستلام وملاءة المطور"]
+    en: ["Hedonic Fair-Value & Property Lab", "Comparable-adjusted pricing across Egypt (EGP) and Saudi Arabia (SAR) markets"],
+    ar: ["مختبر التقييم السعري العادل (Hedonic Valuation)", "تحليل الأسعار في أسواق مصر (جنيه) والسعودية (ريال) بالمقارنة المرجحة"]
   },
   studio: {
-    en: ["Multi-Strategy Financial & ROI Studio", "Discounted NPV schedules, leveraged IRR solver & 23.5% CBE Bank CD hurdle comparison"],
-    ar: ["استوديو المحاكاة المالية والعائد (IRR / NPV)", "حساب صافي القيمة الحالية والعائد الحقيقي مقابل الشهادات البنكية والتضخم"]
+    en: ["Multi-Strategy Financial & ROI Studio", "Discounted NPV schedules, leveraged IRR solver & CBE / SAMA benchmark hurdles"],
+    ar: ["استوديو المحاكاة المالية والعائد (IRR / NPV)", "حساب صافي القيمة الحالية والعائد الحقيقي مقابل مؤشرات مصر والسعودية"]
   },
   audit: {
-    en: ["Egypt Macro Benchmarks & 7-Point Critic Audit", "Official FX/CBE benchmarks, deterministic consistency gates & Evidence Arsenal provenance"],
-    ar: ["مؤشرات الاقتصاد الكلي وبوابة التدقيق السباعي", "أسعار الصرف والفائدة الرسمية وسجل الأدلة الموثقة"]
+    en: ["Egypt & Saudi Macro Benchmarks + 7-Point Critic", "Official CBE / SAMA FX benchmarks, deterministic consistency gates & Evidence Arsenal"],
+    ar: ["مؤشرات مصر والسعودية وبوابة التدقيق السباعي", "أسعار الصرف والفائدة الرسمية وسجل الأدلة الموثقة"]
   },
   benchmarks: {
     en: ["Benchmarks, RAGAS & Ablation Telemetry", "Measured evaluation across 30 stratified benchmark cases and 4 progressive configurations"],
@@ -37,7 +42,7 @@ const VIEW_META = {
 
 const I18N = {
   en: {
-    brandSub: "Egyptian Real Estate AI",
+    brandSub: "Egypt & Saudi Real Estate AI",
     navResearch: "Research & Advisor",
     navValuation: "Valuation & Property Lab",
     navStudio: "Strategy & Financial Studio",
@@ -45,7 +50,8 @@ const I18N = {
     navBenchmarks: "Benchmarks & RAGAS",
     navReport: "HITL 9-Section Report",
     profileTitle: "Investor Profile",
-    lblBudget: "Budget Ceiling (EGP)",
+    lblMarket: "Target Market",
+    lblBudget: "Budget Ceiling",
     lblDp: "Down Payment",
     lblMonthly: "Monthly Cap",
     lblHorizon: "Years",
@@ -56,7 +62,7 @@ const I18N = {
     valCalcTitle: "Hedonic Fair-Value Calculator"
   },
   ar: {
-    brandSub: "الذكاء العقاري المصري",
+    brandSub: "الذكاء العقاري لمصر والسعودية",
     navResearch: "البحث والمستشار المالي",
     navValuation: "مختبر التقييم العقاري",
     navStudio: "استوديو العائد والأقساط",
@@ -64,7 +70,8 @@ const I18N = {
     navBenchmarks: "اختبارات RAGAS والأداء",
     navReport: "تعديل التقرير (9 أقسام)",
     profileTitle: "ملف المستثمر",
-    lblBudget: "أقصى ميزانية (جنيه)",
+    lblMarket: "السوق المستهدف",
+    lblBudget: "أقصى ميزانية",
     lblDp: "المقدم المتاح",
     lblMonthly: "القدرة الشهرية",
     lblHorizon: "السنوات",
@@ -87,6 +94,8 @@ const state = {
   valuation: null,
   activeSectionIdx: 0,
   editMode: false,
+  fbHelpful: true,
+  fbRating: 5,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -100,11 +109,16 @@ function esc(val) {
     .replace(/'/g, "&#39;");
 }
 
-function fmtEGP(n) {
+function fmtMoney(n, cur = "EGP") {
   const num = Number(n || 0);
-  if (Math.abs(num) >= 1e6) return `${(num / 1e6).toFixed(2)}M EGP`;
-  if (Math.abs(num) >= 1e3) return `${(num / 1e3).toFixed(0)}K EGP`;
-  return `${Math.round(num).toLocaleString()} EGP`;
+  const c = cur || "EGP";
+  if (Math.abs(num) >= 1e6) return `${(num / 1e6).toFixed(2)}M ${c}`;
+  if (Math.abs(num) >= 1e3) return `${(num / 1e3).toFixed(0)}K ${c}`;
+  return `${Math.round(num).toLocaleString()} ${c}`;
+}
+
+function fmtEGP(n) {
+  return fmtMoney(n, "EGP");
 }
 
 function fmtNum(n) {
@@ -112,8 +126,89 @@ function fmtNum(n) {
 }
 
 function highlightCitations(text) {
-  return esc(text).replace(/\[E-[A-Za-z0-9_-]+\]/g, (m) => `<span class="cite-pill">${m}</span>`);
+  return esc(text).replace(/\[([A-Z0-9_-]+(?:\s*,\s*[A-Z0-9_-]+)*)\]/g, (full, inner) => {
+    const tokens = inner.split(",").map((t) => t.trim());
+    if (!tokens.some((t) => t.startsWith("E") && /\d/.test(t))) return full;
+    return tokens
+      .map((t) => `<span class="cite-pill" onclick="inspectEvidence('${esc(t)}')" title="Click to inspect evidence ${esc(t)}">[${esc(t)}]</span>`)
+      .join(" ");
+  });
 }
+
+function formatInlineMd(text) {
+  let s = highlightCitations(text);
+  s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  s = s.replace(/`([^`]+)`/g, "<code class='mono'>$1</code>");
+  return s;
+}
+
+function renderMarkdownWithCitations(md) {
+  const lines = String(md || "").split(/\r?\n/);
+  const out = [];
+  let inList = false;
+  let inTable = false;
+
+  const closeList = () => { if (inList) { out.push("</ul>"); inList = false; } };
+  const closeTable = () => { if (inTable) { out.push("</tbody></table></div>"); inTable = false; } };
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (!line) {
+      closeList();
+      closeTable();
+      continue;
+    }
+    if (line.startsWith("|") && line.endsWith("|")) {
+      closeList();
+      const cells = line.slice(1, -1).split("|").map((c) => c.trim());
+      if (cells.every((c) => /^[-:]+$/.test(c))) continue;
+      if (!inTable) {
+        inTable = true;
+        out.push(`<div class="table-wrap"><table><thead><tr>${cells.map((c) => `<th>${formatInlineMd(c)}</th>`).join("")}</tr></thead><tbody>`);
+      } else {
+        out.push(`<tr>${cells.map((c) => `<td>${formatInlineMd(c)}</td>`).join("")}</tr>`);
+      }
+      continue;
+    }
+    closeTable();
+
+    if (line.startsWith("### ")) {
+      closeList();
+      out.push(`<h3>${formatInlineMd(line.slice(4))}</h3>`);
+    } else if (line.startsWith("## ")) {
+      closeList();
+      out.push(`<h3>${formatInlineMd(line.slice(3))}</h3>`);
+    } else if (line.startsWith("- ")) {
+      if (!inList) { out.push("<ul>"); inList = true; }
+      out.push(`<li>${formatInlineMd(line.slice(2))}</li>`);
+    } else {
+      closeList();
+      out.push(`<p style="margin:6px 0;">${formatInlineMd(line)}</p>`);
+    }
+  }
+  closeList();
+  closeTable();
+  return out.join("");
+}
+
+window.inspectEvidence = (eid) => {
+  const records = state.research?.final_report?.evidence_arsenal?.records || [];
+  const rec = records.find((r) => r.evidence_id === eid);
+  $("ev-modal-title").textContent = `[${eid}]`;
+  if (rec) {
+    $("ev-modal-body").innerHTML = `
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+        <span class="pill-badge pill-verified">${esc(rec.source_type)}</span>
+        <span class="pill-badge pill-neutral">${esc(rec.retrieval_method)}</span>
+        <span class="pill-badge pill-gold">Confidence ${(Number(rec.confidence || 0.9) * 100).toFixed(0)}%</span>
+      </div>
+      <div class="mono" style="font-size:12px; color:var(--atlas-text-muted); margin-bottom:8px;">Ref: ${esc(rec.source_reference)}</div>
+      <div style="padding:12px; background:var(--atlas-subtle); border-radius:8px; border:1px solid var(--atlas-border);">${esc(rec.content)}</div>`;
+  } else {
+    $("ev-modal-body").innerHTML = `<p style="color:var(--atlas-text-secondary);">Evidence ID <strong>${esc(eid)}</strong> was referenced; run a live query or inspect the Evidence Arsenal table in Macro &amp; Critic Audit.</p>`;
+  }
+  $("ev-modal").style.display = "flex";
+};
 
 function getInvestorPrefs() {
   const loc = $("pf-loc").value;
@@ -123,6 +218,7 @@ function getInvestorPrefs() {
     monthly_installment_capacity: Number($("pf-monthly").value) || 130000,
     holding_period_years: Number($("pf-horizon").value) || 5,
     investment_goal: $("pf-goal").value || "balanced",
+    preferred_country: $("pf-country")?.value || "ALL",
     preferred_locations: loc ? [loc] : [],
   };
 }
@@ -232,12 +328,18 @@ function renderResearchView(data) {
     topBadge.textContent = `CRITIC ${scorePct}% (${verdict.toUpperCase()})`;
   }
 
-  // Insufficient evidence alert
+  // Insufficient evidence alert with 1-click constraint relaxation
   const alertEl = $("research-alert");
   if (data.status === "insufficient_evidence") {
     alertEl.style.display = "flex";
     alertEl.className = "alert";
-    alertEl.innerHTML = `<div><strong>Guardrail Triggered (Zero Silent Fabrication):</strong> No verified Egyptian property listings satisfy all query constraints simultaneously. System safely exited cleanly without substituting fake listings. Inspect Section 01 in the Report tab for exact constraint gaps.</div>`;
+    alertEl.innerHTML = `<div style="flex:1">
+      <strong>Guardrail Triggered (Zero Silent Fabrication):</strong> No verified Egyptian property listings satisfy all query constraints simultaneously. System safely exited without substituting fake listings.
+      <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
+        <button class="btn btn-gold" style="padding:5px 12px; font-size:12px;" onclick="relaxConstraints('budget')">Relax Budget (+25% / All Tiers)</button>
+        <button class="btn btn-secondary" style="padding:5px 12px; font-size:12px;" onclick="relaxConstraints('all')">Widen to All Prime Districts</button>
+      </div>
+    </div>`;
   } else {
     alertEl.style.display = "none";
   }
@@ -246,6 +348,9 @@ function renderResearchView(data) {
   const topOpt = data.advisory_result?.recommended_options?.[0];
   const topStrat = topOpt?.recommended_strategy;
   const topVal = data.valuation_results?.[0];
+  const resCur = topOpt?.currency || topVal?.currency || data.macro_context?.currency || "EGP";
+  const cdPct = data.macro_context?.bank_cd_benchmark_pct ?? (resCur === "SAR" ? 4.8 : 23.5);
+  const fxVal = data.macro_context?.fx_per_usd ?? data.macro_context?.egp_per_usd ?? (resCur === "SAR" ? 3.75 : 50.5);
 
   const kpis = [
     [
@@ -255,17 +360,17 @@ function renderResearchView(data) {
       data.status === "insufficient_evidence" ? "warn" : "",
     ],
     topStrat
-      ? ["Top Leveraged IRR", `${topStrat.leveraged_irr_pct.toFixed(1)}%`, `${topStrat.excess_vs_bank_cd_pct >= 0 ? "+" : ""}${topStrat.excess_vs_bank_cd_pct.toFixed(1)}% vs Bank CD`, topStrat.excess_vs_bank_cd_pct >= 0 ? "" : "warn"]
+      ? ["Top Leveraged IRR", `${topStrat.leveraged_irr_pct.toFixed(1)}%`, `${topStrat.excess_vs_bank_cd_pct >= 0 ? "+" : ""}${topStrat.excess_vs_bank_cd_pct.toFixed(1)}% vs Bank Benchmark`, topStrat.excess_vs_bank_cd_pct >= 0 ? "" : "warn"]
       : topVal
-      ? ["Predicted Fair Price", fmtEGP(topVal.predicted_fair_price_egp), `${fmtNum(topVal.predicted_price_per_sqm)} EGP/sqm`, ""]
+      ? ["Predicted Fair Price", fmtMoney(topVal.predicted_fair_price_egp, topVal.currency || resCur), `${fmtNum(topVal.predicted_price_per_sqm)} ${topVal.currency || resCur}/sqm`, ""]
       : ["Pipeline Intent", esc(data.query_intent).replace(/_/g, " ").toUpperCase(), `${(data.final_report?.sections || []).length} audited sections`, "neutral"],
     topStrat
-      ? ["Real CPI-Adj ROI", `${topStrat.real_inflation_adjusted_roi_pct.toFixed(1)}%`, `NPV cost: ${fmtEGP(topStrat.npv_cost_egp)}`, ""]
+      ? ["Real CPI-Adj ROI", `${topStrat.real_inflation_adjusted_roi_pct.toFixed(1)}%`, `NPV cost: ${fmtMoney(topStrat.npv_cost_egp, topStrat.currency || resCur)}`, ""]
       : topVal && topVal.over_under_pct !== null
       ? ["Deal Verdict", topVal.deal_verdict.replace(/_/g, " ").toUpperCase(), `${topVal.over_under_pct > 0 ? "+" : ""}${topVal.over_under_pct.toFixed(1)}% vs fair value`, topVal.deal_verdict === "overpriced" ? "danger" : ""]
-      : ["CBE Bank CD Benchmark", `${(data.macro_context?.bank_cd_benchmark_pct ?? 23.5).toFixed(1)}%`, `FX ${data.macro_context?.egp_per_usd ?? 50.5} EGP/USD · CPI ${data.macro_context?.cpi_inflation_pct ?? 16.5}%`, "neutral"],
+      : [`${resCur === "SAR" ? "SAR Deposit" : "CBE CD"} Benchmark`, `${Number(cdPct).toFixed(1)}%`, `FX ${fxVal} ${resCur}/USD · CPI ${data.macro_context?.cpi_inflation_pct ?? 16.5}%`, "neutral"],
     topOpt
-      ? ["Top Ranked Property", esc(topOpt.property_id), `${esc(topOpt.project_name)} · ${esc(topOpt.developer_rating)}`, ""]
+      ? ["Top Ranked Property", `${esc(topOpt.property_id)} (${esc(topOpt.country || "EG")})`, `${esc(topOpt.project_name)} · ${esc(topOpt.developer_rating)}`, ""]
       : ["Report ID", esc(data.final_report?.report_id || data.research_id), "Click Report Editor to review/revise", "neutral"],
   ];
 
@@ -287,6 +392,7 @@ function renderResearchView(data) {
     container.innerHTML = strats
       .map((s, idx) => {
         const isRec = idx === 0;
+        const scCur = s.currency || topOpt.currency || resCur;
         const badgeCls = s.affordability_status === "affordable" ? "pill-verified" : s.affordability_status === "stretched" ? "pill-warning" : "pill-danger";
         return `
         <div class="strategy-card ${isRec ? "recommended" : ""}">
@@ -297,10 +403,10 @@ function renderResearchView(data) {
           <div style="font-weight: 700; font-size: 16px;">${esc(topOpt.project_name)} · <span class="mono">${esc(topOpt.property_id)}</span></div>
           <div class="strat-metric">${s.leveraged_irr_pct.toFixed(1)}% Leveraged IRR</div>
           <div class="strat-meta">
-            <div><span style="color:var(--atlas-text-muted)">Down Payment</span><br><strong class="mono">${fmtEGP(s.down_payment_egp)} (${s.down_payment_pct}%)</strong></div>
-            <div><span style="color:var(--atlas-text-muted)">Monthly Equiv</span><br><strong class="mono">${fmtEGP(s.monthly_equivalent_egp)}/mo</strong></div>
-            <div><span style="color:var(--atlas-text-muted)">Economic NPV</span><br><strong class="mono">${fmtEGP(s.npv_cost_egp)}</strong></div>
-            <div><span style="color:var(--atlas-text-muted)">vs 23.5% CD</span><br><strong class="mono">${s.excess_vs_bank_cd_pct >= 0 ? "+" : ""}${s.excess_vs_bank_cd_pct.toFixed(1)}%</strong></div>
+            <div><span style="color:var(--atlas-text-muted)">Down Payment</span><br><strong class="mono">${fmtMoney(s.down_payment_egp, scCur)} (${s.down_payment_pct}%)</strong></div>
+            <div><span style="color:var(--atlas-text-muted)">Monthly Equiv</span><br><strong class="mono">${fmtMoney(s.monthly_equivalent_egp, scCur)}/mo</strong></div>
+            <div><span style="color:var(--atlas-text-muted)">Economic NPV</span><br><strong class="mono">${fmtMoney(s.npv_cost_egp, scCur)}</strong></div>
+            <div><span style="color:var(--atlas-text-muted)">vs ${Number(cdPct).toFixed(1)}% Bench</span><br><strong class="mono">${s.excess_vs_bank_cd_pct >= 0 ? "+" : ""}${s.excess_vs_bank_cd_pct.toFixed(1)}%</strong></div>
           </div>
           <div style="font-size: 12px; color: var(--atlas-text-secondary);">${esc(s.rationale)}</div>
         </div>`;
@@ -308,6 +414,7 @@ function renderResearchView(data) {
       .join("");
   } else if (data.advisory_result === null && data.valuation_results?.length) {
     const v = data.valuation_results[0];
+    const vCur = v.currency || resCur;
     container.innerHTML = (v.comparables || []).slice(0, 3).map((c) => `
       <div class="strategy-card">
         <div class="strat-head">
@@ -315,19 +422,91 @@ function renderResearchView(data) {
           <span class="pill-badge pill-verified">${(c.similarity_score * 100).toFixed(0)}% MATCH</span>
         </div>
         <div style="font-weight: 700; font-size: 16px;">${esc(c.project_name)} · <span class="mono">${esc(c.property_id)}</span></div>
-        <div class="strat-metric">${fmtEGP(c.price)}</div>
-        <div style="font-size: 12px; color: var(--atlas-text-secondary);">${esc(c.location)} · ${c.area_sqm} sqm · ${fmtNum(c.price_per_sqm)} EGP/sqm</div>
+        <div class="strat-metric">${fmtMoney(c.price, vCur)}</div>
+        <div style="font-size: 12px; color: var(--atlas-text-secondary);">${esc(c.location)} · ${c.area_sqm} sqm · ${fmtNum(c.price_per_sqm)} ${vCur}/sqm</div>
       </div>`).join("");
   } else {
     container.innerHTML = `<div class="card" style="grid-column: 1 / -1; font-size: 13px; color: var(--atlas-text-secondary);">No strategy options applicable for this query type. Open <strong>HITL 9-Section Report</strong> or <strong>Valuation &amp; Property Lab</strong> to explore detailed outputs.</div>`;
   }
 
-  // Trajectory string
-  const steps = (data.trajectory || []).map((t) => t.node || t.step || t.action || JSON.stringify(t)).filter(Boolean);
+  // Ranked Multi-District Advisory Portfolio & Wealth Chart
+  const rankedOpts = data.advisory_result?.recommended_options || [];
+  if (rankedOpts.length) {
+    $("research-ranked-body").innerHTML = rankedOpts.map((o) => {
+      const gap = o.fair_value_gap_pct ?? 0;
+      const gapCls = gap <= -5 ? "pill-verified" : gap >= 8 ? "pill-danger" : "pill-neutral";
+      const oCur = o.currency || resCur;
+      return `
+      <tr>
+        <td><span class="pill-badge ${o.rank === 1 ? "pill-gold" : "pill-neutral"}">#${o.rank}</span></td>
+        <td><strong>${esc(o.project_name)}</strong> <span class="pill-badge pill-neutral" style="font-size:10px;padding:1px 5px;">${esc(o.country || "EG")}</span><br><span style="font-size:11px;color:var(--atlas-text-muted)">${esc(o.location)} · ${fmtMoney(o.price_egp, oCur)}</span></td>
+        <td class="mono">${esc(o.developer_rating)}</td>
+        <td><span class="pill-badge ${gapCls}">${gap >= 0 ? "+" : ""}${gap.toFixed(1)}%</span></td>
+        <td style="font-size:12px;">${esc(o.recommended_strategy.strategy_name)}<br><span class="mono" style="font-size:11px;color:var(--atlas-text-muted)">Score ${o.composite_score}/100</span></td>
+        <td class="mono">${o.recommended_strategy.leveraged_irr_pct.toFixed(1)}% IRR<br><span style="font-size:11px;color:var(--atlas-emerald)">USD ${(o.usd_preserved_return_pct ?? 0) >= 0 ? "+" : ""}${(o.usd_preserved_return_pct ?? 0).toFixed(1)}%</span></td>
+        <td><button class="btn btn-secondary" style="padding:5px 10px; font-size:11px;" onclick="loadPropStudio('${esc(o.property_id)}')">Studio</button></td>
+      </tr>`;
+    }).join("");
+  } else {
+    $("research-ranked-body").innerHTML = `<tr><td colspan="7" style="color:var(--atlas-text-muted)">Run an investment search or advisory prompt to rank cross-district options.</td></tr>`;
+  }
+
+  const projArr = topOpt?.yearly_projection || [];
+  if (projArr.length) {
+    const yrs = projArr.map((p) => Number(p.year));
+    const nom = projArr.map((p) => Number(p.total_nominal_wealth_egp));
+    const real = projArr.map((p) => Number(p.real_inflation_adjusted_wealth_egp));
+    const cd = projArr.map((p) => Number(p.bank_cd_alternative_egp));
+    const maxW = Math.max(...nom, ...cd, ...real, 1);
+    const W = 420, H = 220, PL = 46, PR = 16, PT = 16, PB = 28;
+    const cw = W - PL - PR, ch = H - PT - PB;
+    const xFn = (i) => PL + (i / Math.max(1, yrs.length - 1)) * cw;
+    const yFn = (v) => PT + ch - (v / maxW) * ch;
+    const pathFn = (arr) => arr.map((v, i) => `${i === 0 ? "M" : "L"} ${xFn(i).toFixed(1)} ${yFn(v).toFixed(1)}`).join(" ");
+    $("research-wealth-chart").innerHTML = `
+      <div style="font-size:11px; margin-bottom:8px; display:flex; gap:12px; flex-wrap:wrap;">
+        <span style="color:#059669">● Nominal Wealth (${esc(resCur)})</span>
+        <span style="color:#C9973E">● Bank Benchmark (${Number(cdPct).toFixed(1)}%)</span>
+        <span style="color:#64748B">● Real CPI-Adj</span>
+      </div>
+      <svg viewBox="0 0 ${W} ${H}" style="width:100%; height:auto;">
+        ${[0.33, 0.66, 1.0].map((f) => `<line x1="${PL}" y1="${yFn(maxW * f).toFixed(1)}" x2="${W - PR}" y2="${yFn(maxW * f).toFixed(1)}" stroke="var(--atlas-border)" stroke-dasharray="3 3"/><text x="${PL - 6}" y="${yFn(maxW * f) + 4}" text-anchor="end" fill="var(--atlas-text-muted)" font-size="10" class="mono">${(maxW * f / 1e6).toFixed(0)}M</text>`).join("")}
+        ${yrs.map((yr, i) => `<text x="${xFn(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="var(--atlas-text-muted)" font-size="10" class="mono">Y${yr}</text>`).join("")}
+        <path d="${pathFn(real)}" fill="none" stroke="#64748B" stroke-width="2" stroke-dasharray="4 3"/>
+        <path d="${pathFn(cd)}" fill="none" stroke="#C9973E" stroke-width="2.5"/>
+        <path d="${pathFn(nom)}" fill="none" stroke="#059669" stroke-width="3"/>
+      </svg>`;
+  } else {
+    $("research-wealth-chart").innerHTML = `<div style="font-size:12px; color:var(--atlas-text-muted); padding:24px 0;">Multi-year wealth trajectory will render when an advisory candidate is matched.</div>`;
+  }
+
+  // Trajectory string (properly reads state.agent_trajectory phase objects)
+  const steps = (data.trajectory || []).map((t) => {
+    const ph = (t.phase || t.node || "").toUpperCase();
+    if (ph === "PLAN") return `PLAN (${t.tasks_count || 0} tasks)`;
+    if (ph === "RESEARCH") return `RESEARCH (${t.task_id || ""})`;
+    if (ph === "ANALYZE") return `ANALYZE (${t.properties_analyzed || 0} units)`;
+    if (ph === "ADVISE") return `ADVISE (${t.top_property || "0 ranked"})`;
+    if (ph === "WRITE") return `WRITE (Draft #${t.draft_number || 1})`;
+    if (ph === "CRITIQUE") return `CRITIQUE (${((t.score || 1) * 100).toFixed(0)}% ${(t.verdict || "").toUpperCase()})`;
+    if (ph) return ph;
+    return t.action || JSON.stringify(t);
+  });
   $("trace-text").textContent = steps.length
     ? steps.join("  ->  ")
-    : `Planner -> Researcher [${data.evidence_count} Evidence] -> Engine -> Writer -> Critic [${verdict.toUpperCase()} ${scorePct}%]`;
+    : `PLAN -> RESEARCH [${data.evidence_count} Evidence] -> ANALYZE -> ADVISE -> WRITE -> CRITIC [${verdict.toUpperCase()} ${scorePct}%]`;
 }
+
+window.relaxConstraints = (mode) => {
+  if (mode === "budget") {
+    $("pf-budget").value = Math.round(Number($("pf-budget").value || 10000000) * 1.25);
+    $("research-query").value = "Where should I invest up to 15M EGP across Egypt? Compare front-loaded cash vs balanced vs back-loaded leveraged strategies.";
+  } else {
+    $("pf-loc").value = "";
+    $("research-query").value = "Where should I invest up to 15M EGP across Egypt? Compare front-loaded cash vs balanced vs back-loaded leveraged strategies.";
+  }
+  runResearch();
+};
 
 // ============================================================================
 // VIEW 02: HEDONIC VALUATION & PROPERTY LAB
@@ -363,15 +542,16 @@ async function runValuation() {
 }
 
 function renderValuationView(v) {
+  const cur = v.currency || currencyForLocation(v.location);
   const gapStr = v.over_under_pct !== null && v.over_under_pct !== undefined
     ? `${v.over_under_pct > 0 ? "+" : ""}${v.over_under_pct.toFixed(1)}% vs fair`
     : "No asking price entered";
   const verdictCls = v.deal_verdict === "undervalued" ? "" : v.deal_verdict === "overpriced" ? "danger" : "warn";
 
   $("val-kpis").innerHTML = [
-    ["Predicted Fair Price", fmtEGP(v.predicted_fair_price_egp), `Band: ${fmtEGP(v.valuation_low_egp)} - ${fmtEGP(v.valuation_high_egp)}`, ""],
-    ["Fair Price / sqm", `${fmtNum(v.predicted_price_per_sqm)} EGP`, `${esc(v.location)} · ${v.area_sqm} sqm`, "neutral"],
-    ["Cash NPV Equivalent", fmtEGP(v.npv_cash_equivalent_egp), `Confidence: ${(v.confidence_score * 100).toFixed(0)}%`, "neutral"],
+    ["Predicted Fair Price", fmtMoney(v.predicted_fair_price_egp, cur), `Band: ${fmtMoney(v.valuation_low_egp, cur)} - ${fmtMoney(v.valuation_high_egp, cur)}`, ""],
+    ["Fair Price / sqm", `${fmtNum(v.predicted_price_per_sqm)} ${cur}`, `${esc(v.location)} (${esc(v.country || "EG")}) · ${v.area_sqm} sqm`, "neutral"],
+    ["Cash NPV Equivalent", fmtMoney(v.npv_cash_equivalent_egp, cur), `Confidence: ${(v.confidence_score * 100).toFixed(0)}%`, "neutral"],
     ["Deal Assessment", esc(v.deal_verdict).replace(/_/g, " ").toUpperCase(), gapStr, verdictCls],
   ]
     .map(([lbl, val, d, cls]) => `
@@ -396,7 +576,7 @@ function renderValuationView(v) {
       <div class="bar-row">
         <div class="bar-label-row">
           <span>${esc(c.property_id)} · ${esc(c.project_name)} (${c.area_sqm} sqm · ${esc(c.finishing)})</span>
-          <span class="bar-val">${fmtEGP(c.price)}</span>
+          <span class="bar-val">${fmtMoney(c.price, cur)}</span>
         </div>
         <div class="bar-track"><div class="bar-fill" style="width:${pct}%; background: var(--atlas-navy-mid);"></div></div>
       </div>`;
@@ -407,7 +587,7 @@ function renderValuationView(v) {
     <div class="bar-row">
       <div class="bar-label-row">
         <strong>Predicted Hedonic Fair Value</strong>
-        <span class="bar-val" style="color:var(--atlas-emerald)">${fmtEGP(v.predicted_fair_price_egp)}</span>
+        <span class="bar-val" style="color:var(--atlas-emerald)">${fmtMoney(v.predicted_fair_price_egp, cur)}</span>
       </div>
       <div class="bar-track"><div class="bar-fill" style="width:${Math.round((v.predicted_fair_price_egp / maxP) * 100)}%; background: var(--atlas-emerald);"></div></div>
     </div>`;
@@ -418,7 +598,7 @@ function renderValuationView(v) {
     <div class="bar-row">
       <div class="bar-label-row">
         <strong>Subject Asking Price Tested</strong>
-        <span class="bar-val" style="color:${askClr}">${fmtEGP(v.asking_price_egp)}</span>
+        <span class="bar-val" style="color:${askClr}">${fmtMoney(v.asking_price_egp, cur)}</span>
       </div>
       <div class="bar-track"><div class="bar-fill" style="width:${Math.round((v.asking_price_egp / maxP) * 100)}%; background: ${askClr};"></div></div>
     </div>`;
@@ -432,21 +612,40 @@ function renderValuationView(v) {
   vc.innerHTML = `
     <div style="display:flex; flex-direction:column; gap:12px;">
       <div><span class="pill-badge ${badgeType}">${esc(v.deal_verdict).replace(/_/g," ").toUpperCase()} ${v.over_under_pct !== null ? `(${v.over_under_pct > 0 ? "+" : ""}${v.over_under_pct.toFixed(1)}%)` : ""}</span></div>
-      <div style="font-size:19px; font-weight:800;">Negotiation Ceiling: <span class="mono">${fmtEGP(v.valuation_high_egp)}</span></div>
+      <div style="font-size:19px; font-weight:800;">Negotiation Ceiling: <span class="mono">${fmtMoney(v.valuation_high_egp, cur)}</span></div>
       <div style="font-size:13px; color:var(--atlas-text-secondary);">${esc(v.explanation)}</div>
       <div style="display:flex; flex-direction:column; gap:6px; margin-top:4px;">
         <div style="display:flex; justify-content:space-between; padding:8px 12px; border-radius:8px; background:var(--atlas-subtle); font-size:12px;">
           <span>Matched Comparables</span><strong class="mono">${comps.length} verified units</strong>
         </div>
         <div style="display:flex; justify-content:space-between; padding:8px 12px; border-radius:8px; background:var(--atlas-subtle); font-size:12px;">
-          <span>Confidence Band Low</span><strong class="mono">${fmtEGP(v.valuation_low_egp)}</strong>
+          <span>Confidence Band Low</span><strong class="mono">${fmtMoney(v.valuation_low_egp, cur)}</strong>
         </div>
         <div style="display:flex; justify-content:space-between; padding:8px 12px; border-radius:8px; background:var(--atlas-subtle); font-size:12px;">
-          <span>Cash Equivalent NPV</span><strong class="mono">${fmtEGP(v.npv_cash_equivalent_egp)}</strong>
+          <span>Cash Equivalent NPV</span><strong class="mono">${fmtMoney(v.npv_cash_equivalent_egp, cur)}</strong>
         </div>
       </div>
       <button class="btn btn-gold" onclick="sendValuationToStudio()">Compare in Financial Studio &rarr;</button>
     </div>`;
+
+  // Hybrid Ridge vs Comps + Hedonic Feature Attribution
+  if (v.loocv_mape_pct !== null && v.loocv_mape_pct !== undefined) {
+    $("val-loocv-pill").textContent = `${esc(v.country || "EG")} LOOCV MAPE ${Number(v.loocv_mape_pct).toFixed(1)}%`;
+  }
+  const fc = v.feature_contributions || {};
+  const attrItems = [
+    [`District Baseline (${cur}/sqm)`, `${fmtNum(fc.district_baseline_ppsqm || (cur === "SAR" ? 5500 : 78000))} ${cur}`, "neutral"],
+    ["Ridge Hedonic Regression Est.", fmtMoney(v.ridge_prediction_egp || v.predicted_fair_price_egp, cur), ""],
+    ["Comparable-Sales Kernel Est.", fmtMoney(v.comps_prediction_egp || v.predicted_fair_price_egp, cur), ""],
+    ["Finishing Tier Adjustment", `${(fc.finishing_premium_pct || 0) >= 0 ? "+" : ""}${Number(fc.finishing_premium_pct || 0).toFixed(1)}%`, (fc.finishing_premium_pct || 0) >= 0 ? "" : "warn"],
+    ["Delivery Horizon Adjustment", `${(fc.delivery_readiness_pct || 0) >= 0 ? "+" : ""}${Number(fc.delivery_readiness_pct || 0).toFixed(1)}%`, (fc.delivery_readiness_pct || 0) >= 0 ? "" : "warn"],
+    ["Developer Solvency Tier Adj.", `${(fc.developer_tier_pct || 0) >= 0 ? "+" : ""}${Number(fc.developer_tier_pct || 0).toFixed(1)}%`, (fc.developer_tier_pct || 0) >= 0 ? "" : "warn"],
+  ];
+  $("val-attribution-bars").innerHTML = attrItems.map(([lbl, val, cls]) => `
+    <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px; border-radius:8px; background:var(--atlas-subtle); border:1px solid var(--atlas-border);">
+      <span style="font-size:13px; font-weight:600;">${esc(lbl)}</span>
+      <strong class="mono" style="color:${cls === "warn" ? "var(--atlas-amber)" : cls === "neutral" ? "var(--atlas-navy-mid)" : "var(--atlas-emerald)"}">${esc(val)}</strong>
+    </div>`).join("");
 }
 
 function sendValuationToStudio() {
@@ -460,26 +659,37 @@ function sendValuationToStudio() {
 
 function renderCatalog(props) {
   const filter = ($("catalog-filter").value || "").trim().toLowerCase();
+  const cFilter = $("catalog-country")?.value || "ALL";
   const list = props.filter((p) => {
+    const country = p.country || "EG";
+    if (cFilter !== "ALL" && country !== cFilter) return false;
     if (!filter) return true;
-    return [p.property_id, p.project_name, p.location, p.developer_name, p.property_type].some((f) =>
+    return [p.property_id, p.project_name, p.location, p.sub_location, p.developer_name, p.property_type, p.source_portal, country].some((f) =>
       String(f || "").toLowerCase().includes(filter)
     );
   });
-  $("catalog-grid").innerHTML = list.slice(0, 12).map((p) => `
+  const countEl = $("catalog-count-title");
+  if (countEl) countEl.textContent = `Verified Property Catalog (${list.length} / ${props.length} Listings)`;
+
+  $("catalog-grid").innerHTML = list.slice(0, 24).map((p) => {
+    const cur = p.currency || "EGP";
+    const ctry = p.country || "EG";
+    return `
     <div class="prop-card">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <span class="pill-badge pill-neutral">${esc(p.property_id)}</span>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+        <span class="pill-badge ${ctry === "SA" ? "pill-gold" : "pill-neutral"}">${esc(ctry)} · ${esc(p.property_id)}</span>
         <span class="mono" style="font-size:11px; color:var(--atlas-text-muted)">${esc(p.location)}</span>
       </div>
       <div style="font-weight:700; font-size:14px;">${esc(p.project_name)}</div>
-      <div style="font-size:12px; color:var(--atlas-text-secondary);">${esc(p.developer_name)} · ${esc(p.property_type)} · ${p.area_sqm} sqm · ${p.bedrooms}BR</div>
-      <div style="font-family:var(--atlas-font-mono); font-size:17px; font-weight:700; color:var(--atlas-navy-mid);">${fmtEGP(p.price)}</div>
+      <div style="font-size:12px; color:var(--atlas-text-secondary);">${esc(p.developer_name)} · ${esc(p.property_type)} · ${p.area_sqm} sqm${p.bedrooms ? ` · ${p.bedrooms}BR` : ""}</div>
+      ${p.source_portal ? `<div style="font-size:11px; color:var(--atlas-text-muted);">Source: ${esc(p.source_portal)}${p.price_usd ? ` · $${fmtNum(p.price_usd)} USD` : ""}</div>` : ""}
+      <div style="font-family:var(--atlas-font-mono); font-size:17px; font-weight:700; color:var(--atlas-navy-mid);">${fmtMoney(p.price, cur)}</div>
       <div style="display:flex; gap:8px; margin-top:4px;">
         <button class="btn btn-secondary" style="flex:1; padding:6px 10px; font-size:11px;" onclick="loadPropValuation('${esc(p.property_id)}')">Inspect Value</button>
         <button class="btn btn-primary" style="flex:1; padding:6px 10px; font-size:11px;" onclick="loadPropStudio('${esc(p.property_id)}')">Model IRR</button>
       </div>
-    </div>`).join("");
+    </div>`;
+  }).join("");
 }
 
 window.loadPropValuation = (pid) => {
@@ -488,7 +698,7 @@ window.loadPropValuation = (pid) => {
   $("val-loc").value = p.location;
   $("val-type").value = p.property_type;
   $("val-area").value = p.area_sqm;
-  $("val-beds").value = p.bedrooms;
+  $("val-beds").value = p.bedrooms || 3;
   $("val-fin").value = p.finishing || "semi_finished";
   $("val-dev").value = p.developer_name || "";
   $("val-ask").value = p.price;
@@ -499,6 +709,11 @@ window.loadPropStudio = (pid) => {
   const p = state.properties.find((x) => x.property_id === pid);
   if (!p) return;
   $("st-dist").value = p.location;
+  const dInfo = state.macroData?.district_benchmarks?.[p.location];
+  if (dInfo) {
+    $("st-apprec").value = (dInfo.annual_nominal_appreciation * 100).toFixed(1);
+    $("st-yield").value = (dInfo.default_gross_rental_yield * 100).toFixed(1);
+  }
   $("st-price").value = p.price;
   navigateTo("studio");
   runFinancialStudio();
@@ -508,6 +723,7 @@ window.loadPropStudio = (pid) => {
 // VIEW 03: STRATEGY & FINANCIAL STUDIO + SVG LINE CHART
 // ============================================================================
 async function runFinancialStudio() {
+  const dist = $("st-dist").value || "New Cairo";
   const price = Number($("st-price").value) || 12600000;
   const dp = Number($("st-dp").value) || 10;
   const yrs = Number($("st-years").value) || 8;
@@ -529,36 +745,46 @@ async function runFinancialStudio() {
       }),
       apiJson("/api/v1/financial/roi", {
         method: "POST",
-        body: JSON.stringify({ purchase_price: price, holding_period_years: horizon, annual_appreciation_rate: apprec, annual_rental_yield_rate: yld }),
+        body: JSON.stringify({
+          purchase_price: price, holding_period_years: horizon, annual_appreciation_rate: apprec,
+          annual_rental_yield_rate: yld, location: dist, down_payment_pct: dp, duration_years: yrs, frequency: freq,
+        }),
       }),
       apiJson("/api/v1/financial/scenarios", {
         method: "POST",
-        body: JSON.stringify({ purchase_price: price, holding_period_years: horizon, annual_appreciation_rate: apprec, annual_rental_yield_rate: yld }),
+        body: JSON.stringify({
+          purchase_price: price, holding_period_years: horizon, annual_appreciation_rate: apprec,
+          annual_rental_yield_rate: yld, location: dist, down_payment_pct: dp, duration_years: yrs, frequency: freq,
+        }),
       }),
     ]);
-    renderStudioView(sched, roi, scenarios, horizon);
+    renderStudioView(sched, roi, scenarios, horizon, dist);
   } catch (err) {
     console.error("Studio calc failed:", err);
   }
 }
 
-function renderStudioView(sched, roi, scenarios, horizon) {
+function renderStudioView(sched, roi, scenarios, horizon, dist = "New Cairo") {
+  const cur = currencyForLocation(dist);
+  const ksaInd = state.macroData?.saudi_macro_indicators || {};
+  const egInd = state.macroData?.macro_indicators || {};
+  const cdRate = cur === "SAR" ? Number(ksaInd.bank_deposit_benchmark_annual_yield || 0.048) : Number(egInd.bank_cd_benchmark_annual_yield || 0.235);
+  const cpiRate = cur === "SAR" ? Number(ksaInd.headline_cpi_inflation_annual || 0.022) : Number(egInd.headline_cpi_inflation_annual || 0.165);
+  const discRate = cur === "SAR" ? 0.06 : 0.20;
+
   const kpis = [
-    ["Down Payment + Periodic", fmtEGP(sched.down_payment), `${fmtEGP(sched.installment_amount)} / ${sched.installment_frequency}`, "neutral"],
-    ["Discounted NPV Cost", fmtEGP(sched.npv_present_value_egp || roi.npv_of_installments_egp), `Nominal contract: ${fmtEGP(sched.total_price)}`, ""],
-    ["Projected Exit & Nominal ROI", fmtEGP(roi.projected_exit_value), `+${roi.total_roi_percentage.toFixed(1)}% total · IRR ${(roi.leveraged_irr_annual_pct ?? 0).toFixed(1)}%`, ""],
-    ["Inflation-Adj Real ROI", `${(roi.inflation_adjusted_real_roi_pct ?? 0).toFixed(1)}%`, `vs Bank CD: ${(roi.excess_return_vs_cd_pct ?? 0) >= 0 ? "+" : ""}${(roi.excess_return_vs_cd_pct ?? 0).toFixed(1)}%`, (roi.excess_return_vs_cd_pct ?? 0) >= 0 ? "" : "warn"],
+    ["Down Payment + Periodic", fmtMoney(sched.down_payment, cur), `${fmtMoney(sched.installment_amount, cur)} / ${sched.installment_frequency}`, "neutral"],
+    ["Discounted NPV Cost", fmtMoney(sched.npv_present_value_egp || roi.npv_of_installments_egp, cur), `Nominal contract: ${fmtMoney(sched.total_price, cur)}`, ""],
+    ["Projected Exit & Leveraged IRR", fmtMoney(roi.projected_exit_value, cur), `+${roi.total_roi_percentage.toFixed(1)}% total · IRR ${(roi.leveraged_irr_annual_pct ?? 0).toFixed(1)}%/yr`, ""],
+    ["Real ROI & FX Hedge", `${(roi.inflation_adjusted_real_roi_pct ?? 0).toFixed(1)}% Real`, `vs Bench: ${(roi.excess_return_vs_cd_pct ?? 0) >= 0 ? "+" : ""}${(roi.excess_return_vs_cd_pct ?? 0).toFixed(1)}pp · FX BE: ${(roi.fx_breakeven_depreciation_pct ?? 20).toFixed(1)}%/yr`, (roi.excess_return_vs_cd_pct ?? 0) >= 0 ? "" : "warn"],
   ];
   $("studio-kpis").innerHTML = kpis
     .map(([l, v, d, cls]) => `<div class="kpi-card"><div class="kpi-label">${esc(l)}</div><div class="kpi-val">${esc(v)}</div><div class="kpi-delta ${cls}">${esc(d)}</div></div>`)
     .join("");
 
-  // Render crisp responsive inline SVG chart (Property Wealth vs 23.5% Bank CD vs 16.5% CPI)
   const years = Array.from({ length: horizon + 1 }, (_, i) => i);
   const price0 = roi.purchase_price;
   const app = roi.annual_appreciation_rate;
-  const cdRate = 0.235;
-  const cpiRate = 0.165;
   const dpFrac = (Number($("st-dp").value) || 10) / 100;
 
   const propSeries = years.map((y) => price0 * Math.pow(1 + app, y));
@@ -575,17 +801,17 @@ function renderStudioView(sched, roi, scenarios, horizon) {
   const gridLines = [0.25, 0.5, 0.75, 1.0].map((f) => {
     const yy = py(maxY * f).toFixed(1);
     return `<line x1="${PL}" y1="${yy}" x2="${W - PR}" y2="${yy}" stroke="var(--atlas-border)" stroke-dasharray="4 4" />
-            <text x="${PL - 8}" y="${Number(yy) + 4}" text-anchor="end" fill="var(--atlas-text-muted)" font-size="10" font-family="var(--atlas-font-mono)">${(maxY * f / 1e6).toFixed(0)}M</text>`;
+            <text x="${PL - 8}" y="${Number(yy) + 4}" text-anchor="end" fill="var(--atlas-text-muted)" font-size="10" font-family="var(--atlas-font-mono)">${(maxY * f / 1e6).toFixed(1)}M</text>`;
   }).join("");
 
   const xLabels = years.map((y, i) => `<text x="${px(i).toFixed(1)}" y="${H - 10}" text-anchor="middle" fill="var(--atlas-text-muted)" font-size="11" font-family="var(--atlas-font-mono)">Yr ${y}</text>`).join("");
-  const dots = (arr, color) => arr.map((v, i) => `<circle cx="${px(i).toFixed(1)}" cy="${py(v).toFixed(1)}" r="4" fill="${color}"><title>Yr ${i}: ${fmtEGP(v)}</title></circle>`).join("");
+  const dots = (arr, color) => arr.map((v, i) => `<circle cx="${px(i).toFixed(1)}" cy="${py(v).toFixed(1)}" r="4" fill="${color}"><title>Yr ${i}: ${fmtMoney(v, cur)}</title></circle>`).join("");
 
   $("studio-chart").innerHTML = `
     <div style="display:flex; gap:18px; flex-wrap:wrap; margin-bottom:10px; font-size:12px;">
-      <span><strong style="color:#059669">&#9679; Property Value + Equity</strong> (${(app * 100).toFixed(1)}%/yr)</span>
-      <span><strong style="color:#C9973E">&#9679; 23.5% CBE Bank CD Benchmark</strong></span>
-      <span><strong style="color:#64748B">&#9679; 16.5% CPI Inflation Hurdle</strong></span>
+      <span><strong style="color:#059669">&#9679; Property Value + Equity</strong> (${(app * 100).toFixed(1)}%/yr, ${esc(cur)})</span>
+      <span><strong style="color:#C9973E">&#9679; ${(cdRate * 100).toFixed(1)}% ${cur === "SAR" ? "SAMA SAR Deposit" : "CBE Bank CD"} Benchmark</strong></span>
+      <span><strong style="color:#64748B">&#9679; ${(cpiRate * 100).toFixed(1)}% CPI Inflation Hurdle</strong></span>
     </div>
     <svg viewBox="0 0 ${W} ${H}" style="width:100%; height:auto; display:block;">
       ${gridLines}
@@ -604,7 +830,7 @@ function renderStudioView(sched, roi, scenarios, horizon) {
       <div style="background:var(--atlas-subtle); border:1px solid var(--atlas-border); border-radius:10px; padding:14px;">
         <div style="font-weight:700; font-size:13px; text-transform:capitalize;">${esc(sc.scenario_name)}</div>
         <div class="mono" style="font-size:18px; font-weight:700; color:var(--atlas-emerald); margin:6px 0;">+${o.total_roi_percentage.toFixed(1)}% ROI</div>
-        <div style="font-size:12px; color:var(--atlas-text-secondary);">Exit: <strong class="mono">${fmtEGP(o.projected_exit_value)}</strong></div>
+        <div style="font-size:12px; color:var(--atlas-text-secondary);">Exit: <strong class="mono">${fmtMoney(o.projected_exit_value, cur)}</strong></div>
         <div style="font-size:11px; color:var(--atlas-text-muted); margin-top:4px;">Delta vs base: ${sc.comparison_to_base_delta_pct >= 0 ? "+" : ""}${sc.comparison_to_base_delta_pct.toFixed(1)}%</div>
       </div>`;
     })
@@ -613,14 +839,14 @@ function renderStudioView(sched, roi, scenarios, horizon) {
   $("studio-schedule-body").innerHTML = (sched.schedule || [])
     .slice(0, 12)
     .map((item) => {
-      const pv = item.amount / Math.pow(1.20, item.due_month / 12);
+      const pv = item.amount / Math.pow(1 + discRate, item.due_month / 12);
       return `
       <tr>
         <td class="mono">#${item.period_number} (M${item.due_month})</td>
-        <td class="mono">${fmtNum(item.amount)} EGP</td>
-        <td class="mono">${fmtNum(item.cumulative_paid)} EGP</td>
-        <td class="mono">${fmtNum(item.remaining_balance)} EGP</td>
-        <td class="mono" style="color:var(--atlas-emerald)">${fmtNum(pv)} EGP</td>
+        <td class="mono">${fmtNum(item.amount)} ${cur}</td>
+        <td class="mono">${fmtNum(item.cumulative_paid)} ${cur}</td>
+        <td class="mono">${fmtNum(item.remaining_balance)} ${cur}</td>
+        <td class="mono" style="color:var(--atlas-emerald)">${fmtNum(pv)} ${cur}</td>
       </tr>`;
     })
     .join("");
@@ -633,34 +859,87 @@ function renderAuditView(researchData) {
   const m = state.macroData;
   if (m) {
     const ind = m.macro_indicators || {};
+    const ksa = m.saudi_macro_indicators || {};
     $("macro-kpis").innerHTML = [
-      ["Official EGP / USD", `${Number(ind.egp_per_usd || 50.5).toFixed(2)} EGP`, `~${((ind.expected_annual_egp_depreciation_vs_usd || 0.09) * 100).toFixed(1)}% annual FX drift`, "neutral"],
-      ["CBE Overnight Deposit", `${((ind.cbe_overnight_deposit_rate || 0.2525) * 100).toFixed(2)}%`, `As of ${m.as_of_date || "2026-Q1"}`, "neutral"],
-      ["Bank CD 3-Yr Yield", `${((ind.bank_cd_benchmark_annual_yield || 0.235) * 100).toFixed(2)}%`, "Fixed-income hurdle benchmark", "warn"],
-      ["Headline CPI Inflation", `${((ind.headline_cpi_inflation_annual || 0.165) * 100).toFixed(2)}%`, `Construction infl: ${((ind.construction_cost_inflation_annual || 0.185) * 100).toFixed(1)}%`, "danger"],
+      ["Egypt · EGP / USD", `${Number(ind.egp_per_usd || 50.5).toFixed(2)} EGP`, `CBE ${((ind.cbe_overnight_deposit_rate || 0.2525) * 100).toFixed(2)}% · CD ${((ind.bank_cd_benchmark_annual_yield || 0.235) * 100).toFixed(1)}% · CPI ${((ind.headline_cpi_inflation_annual || 0.165) * 100).toFixed(1)}%`, "neutral"],
+      ["Egypt · Constr Inflation", `${((ind.construction_cost_inflation_annual || 0.185) * 100).toFixed(1)}%`, `FX drift ~${((ind.expected_annual_egp_depreciation_vs_usd || 0.09) * 100).toFixed(1)}%/yr`, "danger"],
+      ["Saudi · SAR / USD", `${Number(ksa.sar_per_usd || 3.75).toFixed(2)} SAR`, `SAMA ${((ksa.sama_repo_rate || 0.05) * 100).toFixed(2)}% · USD-pegged FX`, ""],
+      ["Saudi · Deposit & CPI", `${((ksa.bank_deposit_benchmark_annual_yield || 0.048) * 100).toFixed(1)}% Yield`, `CPI ${((ksa.headline_cpi_inflation_annual || 0.022) * 100).toFixed(1)}% · Constr ${((ksa.construction_cost_inflation_annual || 0.045) * 100).toFixed(1)}%`, "neutral"],
     ]
       .map(([l, v, d, cls]) => `<div class="kpi-card"><div class="kpi-label">${esc(l)}</div><div class="kpi-val">${esc(v)}</div><div class="kpi-delta ${cls}">${esc(d)}</div></div>`)
       .join("");
 
     const dBench = m.district_benchmarks || {};
     $("district-benchmarks-list").innerHTML = Object.entries(dBench)
-      .map(([dist, info]) => `
+      .map(([dist, info]) => {
+        const isSa = info.country === "SA" || info.median_price_per_sqm_sar !== undefined;
+        const ppsm = isSa ? info.median_price_per_sqm_sar : info.median_price_per_sqm_egp;
+        const unit = isSa ? "SAR" : "EGP";
+        return `
         <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; border-radius:8px; background:var(--atlas-subtle); font-size:13px;">
-          <strong>${esc(dist)}</strong>
-          <span class="mono" style="font-size:12px;">${fmtNum(info.median_price_per_sqm_egp)}/sqm · +${(info.annual_nominal_appreciation * 100).toFixed(1)}% app · ${(info.default_gross_rental_yield * 100).toFixed(1)}% yield</span>
-        </div>`)
+          <span><strong>${esc(dist)}</strong> <span class="pill-badge ${isSa ? "pill-gold" : "pill-neutral"}" style="font-size:10px;padding:1px 5px;">${isSa ? "SA" : "EG"}</span></span>
+          <span class="mono" style="font-size:12px;">${fmtNum(ppsm)} ${unit}/sqm · +${(info.annual_nominal_appreciation * 100).toFixed(1)}% app · ${(info.default_gross_rental_yield * 100).toFixed(1)}% yield</span>
+        </div>`;
+      })
       .join("");
   }
 
+  // Render Full-Stack System Architecture SVG (distinct from internal agent pipeline)
+  $("sys-arch-diagram").innerHTML = `
+    <svg viewBox="0 0 980 210" style="width:100%; height:auto; display:block;">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#C9973E"/>
+        </marker>
+      </defs>
+      <rect x="8" y="18" width="165" height="174" rx="10" fill="#0E1B2E"/>
+      <text x="22" y="42" fill="#E8C47A" font-size="11" font-weight="700" class="mono">01 · CLIENT LAYER</text>
+      <rect x="20" y="56" width="141" height="44" rx="6" fill="#163254" stroke="#263859"/><text x="90" y="75" text-anchor="middle" fill="#FFF" font-size="11" font-weight="600">Web Console (:8000)</text><text x="90" y="90" text-anchor="middle" fill="#94A3B8" font-size="9">6 Views + HITL + Feedback</text>
+      <rect x="20" y="110" width="141" height="44" rx="6" fill="#163254" stroke="#263859"/><text x="90" y="129" text-anchor="middle" fill="#FFF" font-size="11" font-weight="600">Streamlit UI (:8501)</text><text x="90" y="144" text-anchor="middle" fill="#94A3B8" font-size="9">Plotly + LOOCV + RAGAS</text>
+      <text x="90" y="176" text-anchor="middle" fill="#E8C47A" font-size="9" class="mono">Figma Prototype</text>
+
+      <line x1="173" y1="105" x2="198" y2="105" stroke="#C9973E" stroke-width="2" marker-end="url(#arr)"/>
+
+      <rect x="202" y="18" width="160" height="174" rx="10" fill="#EFF3F8" stroke="#CBD5E1"/>
+      <text x="216" y="42" fill="#163254" font-size="11" font-weight="700" class="mono">02 · FASTAPI (/v1)</text>
+      <text x="216" y="68" fill="#0F172A" font-size="11" font-weight="600">• /research &amp; /revise</text>
+      <text x="216" y="90" fill="#0F172A" font-size="11" font-weight="600">• /research/feedback</text>
+      <text x="216" y="112" fill="#0F172A" font-size="11" font-weight="600">• /financial/valuation</text>
+      <text x="216" y="134" fill="#0F172A" font-size="11" font-weight="600">• /financial/advisor</text>
+      <text x="216" y="156" fill="#0F172A" font-size="11" font-weight="600">• /benchmarks/summary</text>
+
+      <line x1="362" y1="105" x2="387" y2="105" stroke="#C9973E" stroke-width="2" marker-end="url(#arr)"/>
+
+      <rect x="391" y="18" width="320" height="174" rx="10" fill="#FFFFFF" stroke="#163254" stroke-width="1.5"/>
+      <text x="405" y="42" fill="#163254" font-size="11" font-weight="700" class="mono">03 · 6-NODE STATEFUL LANGGRAPH</text>
+      <rect x="405" y="56" width="88" height="36" rx="6" fill="#0E1B2E"/><text x="449" y="78" text-anchor="middle" fill="#FFF" font-size="10" font-weight="600">01 Planner</text>
+      <rect x="507" y="56" width="90" height="36" rx="6" fill="#0E1B2E"/><text x="552" y="78" text-anchor="middle" fill="#FFF" font-size="10" font-weight="600">02 Researcher</text>
+      <rect x="611" y="56" width="86" height="36" rx="6" fill="#163254"/><text x="654" y="78" text-anchor="middle" fill="#FFF" font-size="10" font-weight="600">03 Analyzer</text>
+      <rect x="405" y="108" width="92" height="36" rx="6" fill="#C9973E"/><text x="451" y="130" text-anchor="middle" fill="#0E1B2E" font-size="10" font-weight="700">04 Advisor</text>
+      <rect x="509" y="108" width="88" height="36" rx="6" fill="#163254"/><text x="553" y="130" text-anchor="middle" fill="#FFF" font-size="10" font-weight="600">05 Writer</text>
+      <rect x="611" y="108" width="86" height="36" rx="6" fill="#059669"/><text x="654" y="130" text-anchor="middle" fill="#FFF" font-size="10" font-weight="600">06 Critic</text>
+      <text x="551" y="172" text-anchor="middle" fill="#64748B" font-size="10">7-Point Verification Loop (max 3 retries) &amp; Zero-Match Exit</text>
+
+      <line x1="711" y1="105" x2="736" y2="105" stroke="#C9973E" stroke-width="2" marker-end="url(#arr)"/>
+
+      <rect x="740" y="18" width="232" height="174" rx="10" fill="#ECFDF5" stroke="#059669"/>
+      <text x="754" y="42" fill="#065F46" font-size="11" font-weight="700" class="mono">04 · ENGINES &amp; DATA</text>
+      <text x="754" y="66" fill="#0F172A" font-size="11" font-weight="600">• Ridge + Comps Valuation</text>
+      <text x="754" y="88" fill="#0F172A" font-size="11" font-weight="600">• NPV, IRR &amp; FX Breakeven</text>
+      <text x="754" y="110" fill="#0F172A" font-size="11" font-weight="600">• ChromaDB Vector Store</text>
+      <text x="754" y="132" fill="#0F172A" font-size="11" font-weight="600">• Verified JSON + Web Fallback</text>
+      <text x="754" y="154" fill="#0F172A" font-size="11" font-weight="600">• RAGAS + 30-Case Suite</text>
+    </svg>`;
+
   const critique = researchData?.critique;
   const checkLabels = {
-    evidence_existence: "1 · Claim Evidence Existence & Inline [E-...] Tags",
-    citation_support: "2 · Semantic Citation Overlap & Faithfulness",
-    financial_accuracy: "3 · Deterministic IRR / NPV / Valuation Math",
-    constraint_compliance: "4 · Zero Silent Fallbacks & Constraint Adherence",
-    unsupported_claim_rate: "5 · Unsupported Quantitative Claim Ceiling",
-    conflicting_sources: "6 · Cross-Source Conflict Consistency Audit",
-    completeness: "7 · 9-Section Schema & Task Completeness",
+    "1_evidence_existence": "1 · Claim Evidence Existence & Inline [E-...] Tags",
+    "2_citation_support": "2 · Semantic Citation Overlap & Faithfulness",
+    "3_numerical_consistency": "3 · Deterministic IRR / NPV / Valuation Math",
+    "4_constraint_satisfaction": "4 · Zero Silent Fallbacks & Constraint Adherence",
+    "5_unsupported_claims": "5 · Unsupported Quantitative Claim Ceiling",
+    "6_conflicting_sources": "6 · Cross-Source Conflict Consistency Audit",
+    "7_completeness": "7 · 9-Section Schema & Task Completeness",
   };
 
   if (critique && critique.checks_passed && Object.keys(critique.checks_passed).length) {
@@ -711,28 +990,47 @@ function renderBenchmarksView() {
   if (!b) return;
   const ev = b.evaluation || {};
   const abl = b.ablation || [];
+  const loocv = b.valuation_loocv || ev.valuation_loocv || {};
 
   $("ragas-kpis").innerHTML = [
-    ["Task Pass Rate", `${(ev.task_completion_rate_pct ?? 100).toFixed(1)}%`, `${ev.passed_cases ?? 30} / ${ev.total_cases ?? 30} cases · ${(ev.total_runtime_sec ?? 0.71).toFixed(2)}s`, ""],
-    ["RAGAS Faithfulness", (ev.avg_faithfulness ?? 1.0).toFixed(3), `Context Recall ${(ev.avg_context_recall ?? 1.0).toFixed(3)} · Prec ${(ev.avg_context_precision ?? 0.918).toFixed(3)}`, ""],
-    ["Answer Relevance", (ev.avg_answer_relevance ?? 1.0).toFixed(3), `Unsupported Claims: ${(ev.avg_unsupported_claim_rate_pct ?? 0).toFixed(1)}%`, ""],
-    ["Critic Flaw Catch", `${(ev.critic_adversarial_efficacy?.detection_rate_pct ?? 100).toFixed(1)}%`, `${ev.critic_adversarial_efficacy?.defects_caught ?? 3}/${ev.critic_adversarial_efficacy?.total_flawed_cases ?? 3} adversarial flaws caught`, ""],
+    ["Task Pass Rate", `${(ev.task_completion_rate_pct ?? 100).toFixed(1)}%`, `${ev.passed_cases ?? 30} / ${ev.total_cases ?? 30} cases · ${(ev.total_runtime_sec ?? 1.33).toFixed(2)}s`, ""],
+    ["RAGAS Faithfulness", (ev.avg_faithfulness ?? 0.877).toFixed(3), `Recall ${(ev.avg_context_recall ?? 0.942).toFixed(3)} · Prec ${(ev.avg_context_precision ?? 0.657).toFixed(3)}`, ""],
+    ["Valuation LOOCV", `${Number(loocv.median_ape_pct ?? 10.71).toFixed(1)}% MedAPE`, `R²=${Number(loocv.r2_score ?? 0.879).toFixed(3)} · MAPE ${Number(loocv.mape_pct ?? 16.18).toFixed(1)}%`, ""],
+    ["Critic Flaw Catch", `${(ev.critic_adversarial_efficacy?.detection_rate_pct ?? 100).toFixed(1)}%`, `${ev.critic_adversarial_efficacy?.defects_caught ?? 5}/${ev.critic_adversarial_efficacy?.total_flawed_cases ?? 5} adversarial flaws caught`, ""],
   ]
     .map(([l, v, d, cls]) => `<div class="kpi-card"><div class="kpi-label">${esc(l)}</div><div class="kpi-val">${esc(v)}</div><div class="kpi-delta ${cls}">${esc(d)}</div></div>`)
     .join("");
 
+  const cfgLabels = {
+    "1_Naive_Baseline": "1 · Naive Baseline (No RAG, No Tools)",
+    "2_RAG_Only": "2 · RAG Only (Chroma Retrieval)",
+    "3_RAG_Plus_Tools_No_Critic": "3 · RAG + Deterministic Tools (No Critic)",
+    "4_Full_Atlas_AQAR": "4 · Full Atlas AQAR (6-Node + 7-Pt Critic)",
+  };
   $("ablation-bars").innerHTML = abl.map((row) => {
-    const pct = Number(row.task_pass_rate_pct || 0);
+    const rawKey = row.configuration || row.config_name || "Config";
+    const pct = Number(row.pass_rate_pct ?? row.task_pass_rate_pct ?? 0);
     const clr = pct >= 99 ? "var(--atlas-emerald)" : pct >= 80 ? "var(--atlas-navy-mid)" : pct >= 40 ? "var(--atlas-amber)" : "var(--atlas-crimson)";
     return `
       <div class="bar-row">
         <div class="bar-label-row">
-          <strong>${esc(row.config_name)}</strong>
+          <strong>${esc(cfgLabels[rawKey] || rawKey)}</strong>
           <span class="bar-val" style="color:${clr}">${pct.toFixed(1)}% Pass · Faithfulness ${Number(row.avg_faithfulness || 0).toFixed(3)} · Prec ${Number(row.avg_context_precision || 0).toFixed(3)}</span>
         </div>
         <div class="bar-track" style="height: 14px;"><div class="bar-fill" style="width:${Math.max(2, pct)}%; background:${clr};"></div></div>
       </div>`;
   }).join("");
+
+  $("loocv-summary-list").innerHTML = [
+    ["Cross-Validation Sample", `${loocv.sample_size ?? 32} verified units`],
+    ["Median Abs. % Error (MedAPE)", `${Number(loocv.median_ape_pct ?? 10.71).toFixed(2)}%`],
+    ["Mean Abs. % Error (MAPE)", `${Number(loocv.mape_pct ?? 16.18).toFixed(2)}%`],
+    ["Mean Absolute Error (MAE)", fmtEGP(loocv.mae_egp ?? 2071966)],
+    ["Explained Variance (R²)", `${Number(loocv.r2_score ?? 0.879).toFixed(3)}`],
+  ].map(([k, v]) => `
+    <div style="display:flex; justify-content:space-between; padding:10px 12px; border-radius:8px; background:var(--atlas-subtle); font-size:13px;">
+      <span>${esc(k)}</span><strong class="mono">${esc(v)}</strong>
+    </div>`).join("");
 
   renderBenchmarkTable();
 }
@@ -788,7 +1086,7 @@ function renderReportView(researchData) {
     badge.textContent = `CRITIC ${((researchData.critique?.overall_score ?? 1) * 100).toFixed(1)}% PASS`;
   }
 
-  $("hitl-reader").innerHTML = highlightCitations(activeSec.content);
+  $("hitl-reader").innerHTML = renderMarkdownWithCitations(activeSec.content);
   $("hitl-editor").value = activeSec.content;
   $("hitl-reader").style.display = state.editMode ? "none" : "block";
   $("hitl-editor").style.display = state.editMode ? "block" : "none";
@@ -861,9 +1159,48 @@ async function initApp() {
 
   document.querySelectorAll("[data-preset]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      $("research-query").value = PRESETS[btn.dataset.preset];
+      const pKey = btn.dataset.preset;
+      if (pKey === "riyadh") {
+        $("pf-country").value = "SA";
+        $("pf-loc").value = "Riyadh";
+        $("pf-budget").value = 2500000;
+        $("pf-dp").value = 350000;
+        $("pf-monthly").value = 25000;
+      } else if (["crossdistrict", "advisor", "valuation", "coastal"].includes(pKey)) {
+        $("pf-country").value = "EG";
+        if (SA_LOCS.has($("pf-loc").value)) $("pf-loc").value = "New Cairo";
+        $("pf-budget").value = 15000000;
+        $("pf-dp").value = 2000000;
+        $("pf-monthly").value = 130000;
+      }
+      $("research-query").value = PRESETS[pKey];
       runResearch();
     });
+  });
+
+  $("pf-country")?.addEventListener("change", () => {
+    const c = $("pf-country").value;
+    if (c === "SA") {
+      if (!SA_LOCS.has($("pf-loc").value)) $("pf-loc").value = "Riyadh";
+      if (Number($("pf-budget").value) > 8000000) {
+        $("pf-budget").value = 2500000;
+        $("pf-dp").value = 350000;
+        $("pf-monthly").value = 25000;
+      }
+    } else if (c === "EG") {
+      if (SA_LOCS.has($("pf-loc").value)) $("pf-loc").value = "New Cairo";
+      if (Number($("pf-budget").value) < 3000000) {
+        $("pf-budget").value = 15000000;
+        $("pf-dp").value = 2000000;
+        $("pf-monthly").value = 130000;
+      }
+    }
+  });
+
+  $("val-loc").addEventListener("change", () => {
+    const isSa = SA_LOCS.has($("val-loc").value);
+    if (isSa && Number($("val-ask").value) >= 8000000) $("val-ask").value = 1800000;
+    if (!isSa && Number($("val-ask").value) < 4000000) $("val-ask").value = 19000000;
   });
 
   $("btn-run-research").addEventListener("click", runResearch);
@@ -879,6 +1216,9 @@ async function initApp() {
   });
   $("st-dist").addEventListener("change", async () => {
     const dist = $("st-dist").value;
+    const isSa = SA_LOCS.has(dist);
+    if (isSa && Number($("st-price").value) > 7000000) $("st-price").value = 1800000;
+    if (!isSa && Number($("st-price").value) < 3000000) $("st-price").value = 12600000;
     const dInfo = state.macroData?.district_benchmarks?.[dist];
     if (dInfo) {
       $("st-apprec").value = (dInfo.annual_nominal_appreciation * 100).toFixed(1);
@@ -888,6 +1228,7 @@ async function initApp() {
   });
 
   $("catalog-filter").addEventListener("input", () => renderCatalog(state.properties));
+  $("catalog-country")?.addEventListener("change", () => renderCatalog(state.properties));
   $("ev-filter").addEventListener("input", renderEvidenceTable);
   $("bm-cat-filter").addEventListener("change", renderBenchmarkTable);
   $("btn-toggle-edit").addEventListener("click", () => {
@@ -896,6 +1237,35 @@ async function initApp() {
   });
   $("btn-hitl-save").addEventListener("click", saveHitlEdit);
   $("btn-download-md").addEventListener("click", downloadReportMarkdown);
+
+  document.querySelectorAll(".fb-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".fb-btn").forEach((b) => b.classList.remove("btn-primary"));
+      btn.classList.add("btn-primary");
+      state.fbHelpful = btn.dataset.helpful === "true";
+      state.fbRating = Number(btn.dataset.rating || 5);
+    });
+  });
+
+  $("btn-submit-fb").addEventListener("click", async () => {
+    if (!state.research?.research_id) return;
+    try {
+      const res = await apiJson(`/api/v1/research/${state.research.research_id}/feedback`, {
+        method: "POST",
+        body: JSON.stringify({
+          rating: state.fbRating,
+          helpful: state.fbHelpful,
+          comment: $("fb-comment").value || "",
+          category: "web_console",
+        }),
+      });
+      state.research = res;
+      $("fb-comment").value = "";
+      $("fb-status").textContent = `Feedback logged (${res.user_feedback.length} total entry/entries persisted in Research State).`;
+    } catch (err) {
+      $("fb-status").textContent = `Feedback error: ${err.message}`;
+    }
+  });
 
   // Health Check
   try {
@@ -914,7 +1284,7 @@ async function initApp() {
       state.macroData = b.macro;
       renderBenchmarksView();
     }).catch(console.error),
-    apiJson("/api/v1/properties/search", { method: "POST", body: JSON.stringify({ max_results: 40 }) })
+    apiJson("/api/v1/properties/search", { method: "POST", body: JSON.stringify({ max_results: 300 }) })
       .then((props) => {
         state.properties = props;
         renderCatalog(props);

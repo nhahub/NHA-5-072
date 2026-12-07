@@ -30,15 +30,19 @@ class IngestionPipeline:
         ids, docs, metas = [], [], []
         for p in data:
             doc_id = f"doc_prop_{p['property_id']}"
+            cur = p.get("currency", "EGP")
+            ctry = p.get("country", "EG")
             content = (
-                f"Project: {p['project_name']} | Developer: {p['developer_name']} | Type: {p['property_type']} | "
+                f"Project ({ctry}): {p['project_name']} | Developer: {p['developer_name']} | Type: {p['property_type']} | "
                 f"Location: {p['location']} ({p.get('sub_location') or 'Central'}) | Area: {p['area_sqm']} sqm | "
-                f"Bedrooms: {p.get('bedrooms')} | Finishing: {p.get('finishing') or 'N/A'} | Price: {p['price']:,.0f} EGP | "
-                f"Price/sqm: {p['price_per_sqm']:,.0f} EGP | Delivery: {p.get('delivery_date')} | "
+                f"Bedrooms: {p.get('bedrooms')} | Finishing: {p.get('finishing') or 'N/A'} | Price: {p['price']:,.0f} {cur} | "
+                f"Price/sqm: {p['price_per_sqm']:,.0f} {cur} | Delivery: {p.get('delivery_date')} | "
                 f"Description: {p.get('description', '')} | Amenities: {', '.join(p.get('amenities', []))}."
             )
             meta: dict[str, Any] = {
                 "doc_type": "property",
+                "country": str(ctry),
+                "currency": str(cur),
                 "property_id": str(p["property_id"]),
                 "project_name": str(p["project_name"]),
                 "developer_name": str(p["developer_name"]),
@@ -139,12 +143,28 @@ class IngestionPipeline:
             "as_of_date": as_of,
         })
 
+        sa_macro = data.get("saudi_macro_indicators", {})
+        if sa_macro:
+            ids.append("doc_macro_ksa_national")
+            docs.append(
+                f"Saudi Arabia Macro Indicators ({as_of}): SAR/USD pegged at {sa_macro.get('sar_per_usd', 3.75)} SAR, "
+                f"SAMA repo {sa_macro.get('sama_repo_rate', 0)*100:.2f}%, Bank deposit benchmark {sa_macro.get('bank_deposit_benchmark_annual_yield', 0)*100:.1f}%, "
+                f"Headline CPI inflation {sa_macro.get('headline_cpi_inflation_annual', 0)*100:.1f}%."
+            )
+            metas.append({
+                "doc_type": "macro_benchmark",
+                "region": "Saudi Arabia National",
+                "as_of_date": as_of,
+            })
+
         for district, info in data.get("district_benchmarks", {}).items():
             doc_id = f"doc_macro_{district.lower().replace(' ', '_').replace('/', '_')}"
             drivers = "; ".join(info.get("macro_drivers", []))
+            cur = info.get("currency", "EGP")
+            med = info.get("median_price_per_sqm", info.get("median_price_per_sqm_egp", 0))
             docs.append(
                 f"District Macro Benchmark - {district} ({as_of}): "
-                f"Median price/sqm {info.get('median_price_per_sqm_egp', 0):,.0f} EGP, "
+                f"Median price/sqm {med:,.0f} {cur}, "
                 f"Nominal appreciation {info.get('annual_nominal_appreciation', 0)*100:.1f}%/yr, "
                 f"Default gross rental yield {info.get('default_gross_rental_yield', 0)*100:.1f}%, "
                 f"Liquidity score {info.get('liquidity_score', 0):.2f}. Drivers: {drivers}."
@@ -152,6 +172,7 @@ class IngestionPipeline:
             ids.append(doc_id)
             metas.append({
                 "doc_type": "macro_benchmark",
+                "country": info.get("country", "EG"),
                 "region": district,
                 "as_of_date": as_of,
             })

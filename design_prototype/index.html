@@ -181,7 +181,7 @@
   </div>
   <div class="mode-tabs">
     <button class="mode-tab active" onclick="switchMode('proto', this)">Prototype Mode (Interactive)</button>
-    <button class="mode-tab" onclick="switchMode('canvas', this)">Figma Canvas (6 Artboards)</button>
+    <button class="mode-tab" onclick="switchMode('canvas', this)">Figma Canvas (8 Artboards)</button>
     <button class="mode-tab" onclick="switchMode('tokens', this)">Design Tokens &amp; Components</button>
   </div>
   <div class="figma-meta">1440×900 · Inter + JetBrains Mono</div>
@@ -199,6 +199,7 @@
         </div>
       </div>
       <nav class="nav-list">
+        <button class="nav-item" onclick="openScreen('s0', this)">00 System Architecture</button>
         <button class="nav-item active" onclick="openScreen('s1', this)">01 Research &amp; Advisor</button>
         <button class="nav-item" onclick="openScreen('s2', this)">02 Valuation &amp; Deal Lab</button>
         <button class="nav-item" onclick="openScreen('s3', this)">03 Strategy &amp; Financial Studio</button>
@@ -216,22 +217,31 @@
     </aside>
 
     <main class="app-main">
+      <!-- SCREEN 0: SYSTEM ARCHITECTURE -->
+      <section id="s0" class="screen">
+        <div class="page-h1">Full-Stack System Architecture</div>
+        <div class="page-sub">4-Layer Engineering Architecture (Client UI &rarr; FastAPI Gateway &rarr; 6-Node LangGraph &rarr; Deterministic Engines &amp; RAG)</div>
+        <div class="card">
+          <img src="screens/00_system_architecture.svg" alt="Full-Stack System Architecture" style="width:100%; border-radius:8px; display:block;" />
+        </div>
+      </section>
+
       <!-- SCREEN 1: RESEARCH & ADVISOR -->
       <section id="s1" class="screen active">
         <div class="page-h1">Research &amp; Investment Advisor Console</div>
-        <div class="page-sub">Bounded LangGraph pipeline with hedonic valuation, macro FX/CBE CDs, multi-strategy scoring &amp; 7-point Critic</div>
+        <div class="page-sub">6-Node LangGraph (Planner &rarr; Researcher &rarr; Analyzer &rarr; Advisor &rarr; Writer &rarr; 7-Pt Critic) with Hybrid Ridge + Comps valuation</div>
         <div class="pill-row">
-          <button class="pill active" onclick="selectScenario(0, this)">Multi-Strategy Advisor (New Cairo)</button>
+          <button class="pill active" onclick="selectScenario(0, this)">Cross-District 15M Advisor</button>
           <button class="pill" onclick="selectScenario(1, this)">Unit Valuation (Overpriced Trap)</button>
           <button class="pill" onclick="selectScenario(2, this)">Impossible Constraint Guardrail</button>
         </div>
         <div class="card">
           <div id="proto-prompt" style="font-size:14px;margin-bottom:12px;">
-            Where should I invest up to 15M EGP in New Cairo? Compare front-loaded cash vs balanced vs back-loaded leveraged strategies.
+            Where should I invest 15M EGP across Egypt? Compare cross-district options plus front-loaded cash vs balanced vs back-loaded leveraged strategies.
           </div>
           <div style="display:flex;align-items:center;gap:14px;">
-            <button class="btn-primary" onclick="openScreen('s3', document.querySelectorAll('.nav-item')[2])">Inspect Strategy Breakdown &rarr;</button>
-            <span id="proto-status" class="badge badge-green">COMPLETE · 27 Evidence Records · 7/7 Critic Checks</span>
+            <button class="btn-primary" onclick="openScreen('s3', document.querySelectorAll('.nav-item')[3])">Inspect Strategy Breakdown &rarr;</button>
+            <span id="proto-status" class="badge badge-green">COMPLETE · Cross-District Portfolio · 7/7 Critic Checks</span>
           </div>
         </div>
         <div class="kpi-grid">
@@ -343,22 +353,22 @@
 
       <!-- SCREEN 5: BENCHMARKS & RAGAS -->
       <section id="s5" class="screen">
-        <div class="page-h1">Measured 30-Case RAGAS &amp; Ablation Hub</div>
-        <div class="page-sub">Genuine non-hardcoded evaluation across 30 queries and 4 ablation configurations</div>
+        <div class="page-h1">Measured 30-Case RAGAS, LOOCV &amp; Ablation Hub</div>
+        <div class="page-sub">Strict non-inflated evaluation across 30 queries, 32-unit Hedonic LOOCV, and 4 ablation configurations</div>
         <div class="kpi-grid">
           <div class="kpi"><div class="kpi-lbl">30-Case Pass Rate</div><div class="kpi-val mono" style="color:var(--emerald);">100.0%</div></div>
-          <div class="kpi"><div class="kpi-lbl">RAGAS Faithfulness</div><div class="kpi-val mono">1.000</div></div>
-          <div class="kpi"><div class="kpi-lbl">Context Precision</div><div class="kpi-val mono" style="color:var(--gold);">0.918</div></div>
-          <div class="kpi"><div class="kpi-lbl">Critic Flaw Catch</div><div class="kpi-val mono" style="color:var(--emerald);">3 / 3 (100%)</div></div>
+          <div class="kpi"><div class="kpi-lbl">RAGAS Faithfulness</div><div class="kpi-val mono">0.877</div></div>
+          <div class="kpi"><div class="kpi-lbl">LOOCV MedAPE / R²</div><div class="kpi-val mono" style="color:var(--gold);">10.7% / 0.879</div></div>
+          <div class="kpi"><div class="kpi-lbl">Critic Flaw Catch</div><div class="kpi-val mono" style="color:var(--emerald);">5 / 5 (100%)</div></div>
         </div>
         <div class="card">
           <table>
             <thead><tr><th>Ablation Configuration</th><th>Pass Rate</th><th>Faithfulness</th><th>Answer Relevance</th><th>Context Precision</th></tr></thead>
             <tbody>
-              <tr><td>1. Naive Baseline (No RAG, No Tools)</td><td class="mono">0.0%</td><td class="mono">0.000</td><td class="mono">0.639</td><td class="mono">0.000</td></tr>
-              <tr><td>2. RAG Only (Chroma Retrieval)</td><td class="mono">50.0%</td><td class="mono">0.833</td><td class="mono">0.861</td><td class="mono">0.889</td></tr>
-              <tr><td>3. RAG + Deterministic Tools (No Critic)</td><td class="mono">83.3%</td><td class="mono">1.000</td><td class="mono">1.000</td><td class="mono">0.918</td></tr>
-              <tr><td><strong>4. Full Atlas AQAR (7-Pt Critic Loop)</strong></td><td class="mono"><strong>100.0%</strong></td><td class="mono"><strong>1.000</strong></td><td class="mono"><strong>1.000</strong></td><td class="mono"><strong>0.921</strong></td></tr>
+              <tr><td>1. Naive Baseline (No RAG, No Tools)</td><td class="mono">0.0%</td><td class="mono">0.000</td><td class="mono">0.500</td><td class="mono">0.000</td></tr>
+              <tr><td>2. RAG Only (Chroma Retrieval)</td><td class="mono">50.0%</td><td class="mono">0.111</td><td class="mono">0.896</td><td class="mono">0.806</td></tr>
+              <tr><td>3. RAG + Deterministic Tools (No Critic)</td><td class="mono">83.3%</td><td class="mono">0.897</td><td class="mono">1.000</td><td class="mono">0.700</td></tr>
+              <tr><td><strong>4. Full Atlas AQAR (6-Node + 7-Pt Critic)</strong></td><td class="mono"><strong>100.0%</strong></td><td class="mono"><strong>0.897</strong></td><td class="mono"><strong>1.000</strong></td><td class="mono"><strong>0.692</strong></td></tr>
             </tbody>
           </table>
         </div>
@@ -381,15 +391,17 @@
   </div>
 </div>
 
-<!-- MODE 2: FIGMA CANVAS (ALL 6 ARTBOARDS) -->
+<!-- MODE 2: FIGMA CANVAS (ALL 8 ARTBOARDS) -->
 <div id="mode-canvas" class="view-container">
   <div class="canvas-board">
-    <div class="artboard-wrap"><div class="artboard-head"><span>01 / Research &amp; Advisor Console</span><span class="mono">1440×900 SVG</span></div><img src="screens/01_research_console.svg" alt="Research Console" /></div>
-    <div class="artboard-wrap"><div class="artboard-head"><span>02 / Valuation &amp; Deal Fairness Lab</span><span class="mono">1440×900 SVG</span></div><img src="screens/02_valuation_lab.svg" alt="Valuation Lab" /></div>
-    <div class="artboard-wrap"><div class="artboard-head"><span>03 / Strategy &amp; IRR Studio</span><span class="mono">1440×900 SVG</span></div><img src="screens/03_strategy_studio.svg" alt="Strategy Studio" /></div>
-    <div class="artboard-wrap"><div class="artboard-head"><span>04 / Macro &amp; 7-Point Critic Audit</span><span class="mono">1440×900 SVG</span></div><img src="screens/04_macro_critic_audit.svg" alt="Macro Critic Audit" /></div>
-    <div class="artboard-wrap"><div class="artboard-head"><span>05 / 30-Case RAGAS &amp; Ablation Hub</span><span class="mono">1440×900 SVG</span></div><img src="screens/05_benchmarks_ragas.svg" alt="Benchmarks RAGAS" /></div>
-    <div class="artboard-wrap"><div class="artboard-head"><span>06 / HITL Editable 9-Section Report</span><span class="mono">1440×900 SVG</span></div><img src="screens/06_hitl_report_editor.svg" alt="HITL Editor" /></div>
+    <div class="artboard-wrap"><div class="artboard-head"><span>00 / Full-Stack System Architecture</span><a href="screens/00_system_architecture.svg" download style="color:#E8C47A;text-decoration:none;" class="mono">Download SVG &darr;</a></div><img src="screens/00_system_architecture.svg" alt="System Architecture" /></div>
+    <div class="artboard-wrap"><div class="artboard-head"><span>01 / Research &amp; Advisor Console</span><a href="screens/01_research_console.svg" download style="color:#E8C47A;text-decoration:none;" class="mono">Download SVG &darr;</a></div><img src="screens/01_research_console.svg" alt="Research Console" /></div>
+    <div class="artboard-wrap"><div class="artboard-head"><span>02 / Valuation &amp; Deal Fairness Lab</span><a href="screens/02_valuation_lab.svg" download style="color:#E8C47A;text-decoration:none;" class="mono">Download SVG &darr;</a></div><img src="screens/02_valuation_lab.svg" alt="Valuation Lab" /></div>
+    <div class="artboard-wrap"><div class="artboard-head"><span>03 / Strategy &amp; IRR Studio</span><a href="screens/03_strategy_studio.svg" download style="color:#E8C47A;text-decoration:none;" class="mono">Download SVG &darr;</a></div><img src="screens/03_strategy_studio.svg" alt="Strategy Studio" /></div>
+    <div class="artboard-wrap"><div class="artboard-head"><span>04 / Macro &amp; 7-Point Critic Audit</span><a href="screens/04_macro_critic_audit.svg" download style="color:#E8C47A;text-decoration:none;" class="mono">Download SVG &darr;</a></div><img src="screens/04_macro_critic_audit.svg" alt="Macro Critic Audit" /></div>
+    <div class="artboard-wrap"><div class="artboard-head"><span>05 / 30-Case RAGAS, LOOCV &amp; Ablation Hub</span><a href="screens/05_benchmarks_ragas.svg" download style="color:#E8C47A;text-decoration:none;" class="mono">Download SVG &darr;</a></div><img src="screens/05_benchmarks_ragas.svg" alt="Benchmarks RAGAS" /></div>
+    <div class="artboard-wrap"><div class="artboard-head"><span>06 / HITL Editable 9-Section Report</span><a href="screens/06_hitl_report_editor.svg" download style="color:#E8C47A;text-decoration:none;" class="mono">Download SVG &darr;</a></div><img src="screens/06_hitl_report_editor.svg" alt="HITL Editor" /></div>
+    <div class="artboard-wrap"><div class="artboard-head"><span>07 / Mobile 390×844 &amp; Arabic RTL Spec</span><a href="screens/07_mobile_arabic_rtl.svg" download style="color:#E8C47A;text-decoration:none;" class="mono">Download SVG &darr;</a></div><img src="screens/07_mobile_arabic_rtl.svg" alt="Mobile Arabic RTL" /></div>
   </div>
 </div>
 
@@ -425,12 +437,12 @@ function openScreen(id, btn) {
 }
 const scenarios = [
   {
-    prompt: "Where should I invest up to 15M EGP in New Cairo? Compare front-loaded cash vs balanced vs back-loaded leveraged strategies.",
-    status: "COMPLETE · 27 Evidence Records · 7/7 Critic Checks",
+    prompt: "Where should I invest 15M EGP across Egypt? Compare cross-district options plus front-loaded cash vs balanced vs back-loaded leveraged strategies.",
+    status: "COMPLETE · Cross-District Portfolio · 7/7 Critic Checks",
     badgeClass: "badge badge-green",
     phase: "COMPLETE", phaseColor: "var(--emerald)",
     intent: "Investment Advisory", critic: "98% Accept",
-    recHtml: '<div style="font-size:11px;font-weight:800;color:#065F46;margin-bottom:6px;">TOP RANKED ALLOCATION (#1)</div><div style="font-size:16px;font-weight:800;">District 5 (Marakez, AA+) — Back-Loaded Leveraged Strategy (Score 88.4/100)</div><div style="font-size:13px;color:#334155;margin-top:6px;">DP 1.48M EGP · Monthly Eq. 120k EGP (Affordable) · Leveraged IRR 29.4%/yr (+5.9 pp vs Bank CD) <span class="badge badge-green mono">E-PROP-PROP_017</span></div>'
+    recHtml: '<div style="font-size:11px;font-weight:800;color:#065F46;margin-bottom:6px;">TOP RANKED CROSS-DISTRICT ALLOCATION (#1)</div><div style="font-size:16px;font-weight:800;">District 5 (New Cairo · Marakez, AA+) vs Sheikh Zayed &amp; New Capital — Back-Loaded Leveraged</div><div style="font-size:13px;color:#334155;margin-top:6px;">DP 1.48M EGP · Monthly Eq. 120k EGP (Affordable) · Leveraged IRR 29.4%/yr (+5.9 pp vs Bank CD) <span class="badge badge-green mono">E-PROP-PROP_017</span></div>'
   },
   {
     prompt: "I found a 160 sqm 3-bedroom semi-finished apartment in New Cairo asking 19 million EGP — is this overpriced?",

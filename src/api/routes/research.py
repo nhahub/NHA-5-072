@@ -1,8 +1,9 @@
 import uuid
+from datetime import datetime, timezone
 from fastapi import APIRouter, HTTPException
 from src.agents.critic import CriticAgent
 from src.agents.writer import WriterAgent
-from src.api.schemas import ResearchRequest, ResearchResponse, ReviseReportRequest
+from src.api.schemas import FeedbackRequest, ResearchRequest, ResearchResponse, ReviseReportRequest
 from src.models.report import FinalReport
 from src.models.research import UserPreferences
 from src.models.state import GraphState
@@ -28,6 +29,7 @@ def _to_response(research_id: str, state: GraphState) -> ResearchResponse:
         advisory_result=state.advisory_result,
         evidence_count=len(state.evidence_arsenal.records),
         trajectory=state.agent_trajectory,
+        user_feedback=state.user_feedback,
     )
 
 
@@ -107,6 +109,24 @@ def revise_report_with_critique(research_id: str, req: ReviseReportRequest) -> R
             },
         )
 
+    _research_store[research_id] = state
+    return _to_response(research_id, state)
+
+
+@router.post("/{research_id}/feedback", response_model=ResearchResponse)
+def submit_research_feedback(research_id: str, req: FeedbackRequest) -> ResearchResponse:
+    """Captures user feedback and rating on the advisory/report output."""
+    state = _research_store.get(research_id)
+    if not state:
+        raise HTTPException(status_code=404, detail="Research session not found.")
+
+    state.user_feedback.append({
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "rating": req.rating,
+        "helpful": req.helpful,
+        "comment": req.comment.strip(),
+        "category": req.category,
+    })
     _research_store[research_id] = state
     return _to_response(research_id, state)
 

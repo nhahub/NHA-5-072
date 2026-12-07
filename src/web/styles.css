@@ -449,6 +449,12 @@ html, body {
   gap: 16px;
 }
 
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
 .grid-2-1 {
   display: grid;
   grid-template-columns: 1.55fr 1fr;
@@ -814,6 +820,42 @@ tr:hover td {
   font-family: var(--atlas-font-mono);
   font-size: 11px;
   font-weight: 600;
+  cursor: pointer;
+}
+.cite-pill:hover {
+  background: var(--atlas-emerald);
+  color: #FFFFFF;
+}
+
+.report-render h3 {
+  margin: 12px 0 6px;
+  font-size: 15px;
+  color: var(--atlas-navy-mid);
+}
+[data-theme="dark"] .report-render h3 { color: var(--atlas-gold-soft); }
+.report-render ul { margin: 6px 0 10px 18px; padding: 0; }
+.report-render li { margin-bottom: 5px; }
+.report-render table { margin: 10px 0; background: var(--atlas-card); border: 1px solid var(--atlas-border); border-radius: 8px; overflow: hidden; }
+
+.ev-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(14, 27, 46, 0.58);
+  backdrop-filter: blur(4px);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.ev-modal-card {
+  width: 100%;
+  max-width: 620px;
+  background: var(--atlas-card);
+  border: 1.5px solid var(--atlas-gold);
+  border-radius: var(--atlas-radius-lg);
+  padding: 22px;
+  box-shadow: var(--atlas-shadow-elevated);
 }
 
 .report-render {
@@ -823,7 +865,6 @@ tr:hover td {
   padding: 18px 20px;
   font-size: 14px;
   line-height: 1.65;
-  white-space: pre-wrap;
 }
 
 .report-textarea {
@@ -879,7 +920,7 @@ tr:hover td {
 /* Responsive */
 @media (max-width: 1180px) {
   .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .grid-3, .grid-2-1, .grid-1-2, .form-grid { grid-template-columns: 1fr; }
+  .grid-3, .grid-2, .grid-2-1, .grid-1-2, .form-grid { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 900px) {

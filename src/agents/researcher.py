@@ -67,9 +67,7 @@ class ResearcherAgent:
         if task.task_type == "property_search":
             search_tool = self.registry.get_tool("PropertySearchTool")
             filters: dict[str, Any] = {"max_results": 5}
-            locs = constraints.get("locations") or (preferences.preferred_locations if preferences else []) or ["New Cairo"]
-            loc_pref = locs[0]
-            filters["location"] = loc_pref
+            locs = constraints.get("locations") or (preferences.preferred_locations if preferences else [])
 
             if constraints.get("budget_max"):
                 filters["max_price"] = constraints["budget_max"]
@@ -85,6 +83,15 @@ class ResearcherAgent:
                 filters["property_type"] = constraints["property_type"]
             if constraints.get("finishing"):
                 filters["finishing"] = constraints["finishing"]
+
+            loc_pref = locs[0] if locs else "Egypt"
+            if locs:
+                filters["location"] = locs[0]
+            else:
+                # Open-ended cross-district discovery
+                filters["max_results"] = 24
+            if preferences and preferences.preferred_country in ("EG", "SA"):
+                filters["country"] = preferences.preferred_country
 
             start_t = time.perf_counter()
             tool_res = search_tool.run(**filters)
@@ -102,24 +109,53 @@ class ResearcherAgent:
                 )
             )
 
-            for ev in tool_res.evidence_records:
-                ev.task_id = task.task_id
-                arsenal.add(ev)
+            seen_pids: set[str] = set()
+            if not locs and tool_res.success and tool_res.data:
+                # Select diverse cross-district shortlist (up to 6 units)
+                diverse_idx: list[int] = []
+                seen_dists: set[str] = set()
+                for idx, d in enumerate(tool_res.data):
+                    if d["location"] not in seen_dists:
+                        diverse_idx.append(idx)
+                        seen_dists.add(d["location"])
+                for idx in range(len(tool_res.data)):
+                    if len(diverse_idx) >= 6:
+                        break
+                    if idx not in diverse_idx:
+                        diverse_idx.append(idx)
+                for idx in diverse_idx[:6]:
+                    d = tool_res.data[idx]
+                    if d["property_id"] not in seen_pids:
+                        seen_pids.add(d["property_id"])
+                        artifacts.append(PropertyListing(**d))
+                    if idx < len(tool_res.evidence_records):
+                        ev = tool_res.evidence_records[idx]
+                        ev.task_id = task.task_id
+                        arsenal.add(ev)
+            else:
+                for ev in tool_res.evidence_records:
+                    ev.task_id = task.task_id
+                    arsenal.add(ev)
+                if tool_res.success and tool_res.data:
+                    for d in tool_res.data:
+                        if d["property_id"] not in seen_pids:
+                            seen_pids.add(d["property_id"])
+                            artifacts.append(PropertyListing(**d))
 
-            if tool_res.success and tool_res.data:
-                for d in tool_res.data:
-                    artifacts.append(PropertyListing(**d))
-            elif len(locs) > 1:
-                # Try secondary locations stated in multi-location queries (e.g. Sheikh Zayed and New Zayed)
+            if len(locs) > 1:
+                # Always gather listings from all stated comparison locations (e.g. October & Mostakbal)
                 for extra_loc in locs[1:]:
                     alt_filters = dict(filters)
                     alt_filters["location"] = extra_loc
+                    alt_filters["max_results"] = 4
                     alt_res = search_tool.run(**alt_filters)
                     for ev in alt_res.evidence_records:
                         ev.task_id = task.task_id
                         arsenal.add(ev)
                     for d in (alt_res.data or []):
-                        artifacts.append(PropertyListing(**d))
+                        if d["property_id"] not in seen_pids:
+                            seen_pids.add(d["property_id"])
+                            artifacts.append(PropertyListing(**d))
 
             # If still empty, record explicit diagnostic evidence of zero matches (DO NOT fabricate listings!)
             if not artifacts:
@@ -161,7 +197,7 @@ class ResearcherAgent:
                 return task, trajectory, artifacts
 
             details_tool = self.registry.get_tool("PropertyDetailsTool")
-            for prop in context_properties[:2]:
+            for prop in context_properties[:4]:
                 start_t = time.perf_counter()
                 tool_res = details_tool.run(property_id=prop.property_id)
                 dur = round((time.perf_counter() - start_t) * 1000.0, 2)
@@ -179,7 +215,7 @@ class ResearcherAgent:
                     ev.task_id = task.task_id
                     arsenal.add(ev)
             task.status = "completed"
-            task.result_summary = f"Retrieved detailed specs and payment plans for {min(2, len(context_properties))} units."
+            task.result_summary = f"Retrieved detailed specs and payment plans for {min(4, len(context_properties))} units."
 
         elif task.task_type == "developer_research":
             if not context_properties and query_category not in ("market_context",):
@@ -187,7 +223,7 @@ class ResearcherAgent:
                 task.result_summary = "Skipped developer lookup: no properties matched constraints."
                 return task, trajectory, artifacts
 
-            dev_names = list({p.developer_name for p in (context_properties or [])[:2]}) or ["Emaar Misr"]
+            dev_names = list(dict.fromkeys(p.developer_name for p in (context_properties or [])[:4])) or ["Emaar Misr"]
             dev_tool = self.registry.get_tool("DeveloperLookupTool")
             for dev_name in dev_names:
                 start_t = time.perf_counter()
@@ -254,26 +290,31 @@ class ResearcherAgent:
             task.result_summary = "Hedonic comparable valuation and deal fairness evaluation completed."
 
         elif task.task_type in ("macro_research", "market_research", "general_research"):
-            locs = constraints.get("locations") or (preferences.preferred_locations if preferences else []) or ["New Cairo"]
+            locs = constraints.get("locations") or (preferences.preferred_locations if preferences else []) or (
+                list(dict.fromkeys(p.location for p in (context_properties or [])[:3]))
+            ) or ["New Cairo"]
             macro_tool = self.registry.get_tool("MacroContextTool")
-            start_t = time.perf_counter()
-            macro_res = macro_tool.run(location=locs[0])
-            dur = round((time.perf_counter() - start_t) * 1000.0, 2)
-            trajectory.append(
-                ReActStep(
-                    step_number=step_num,
-                    thought=f"Retrieving Egypt macro benchmarks (FX, CBE Bank CD rate, CPI) and district yields for {locs[0]}.",
-                    action_tool=macro_tool.name,
-                    action_input={"location": locs[0]},
-                    observation=f"Loaded macro snapshot for {macro_res.data.get('district', locs[0])}." if macro_res.success else "Macro lookup failed",
-                    duration_ms=dur,
+            for idx_m, loc_m in enumerate(locs[:3]):
+                start_t = time.perf_counter()
+                macro_res = macro_tool.run(location=loc_m)
+                dur = round((time.perf_counter() - start_t) * 1000.0, 2)
+                trajectory.append(
+                    ReActStep(
+                        step_number=step_num + idx_m,
+                        thought=f"Retrieving Egypt macro benchmarks (FX, CBE Bank CD rate, CPI) and district yields for {loc_m}.",
+                        action_tool=macro_tool.name,
+                        action_input={"location": loc_m},
+                        observation=f"Loaded macro snapshot for {macro_res.data.get('district', loc_m)}." if macro_res.success else "Macro lookup failed",
+                        duration_ms=dur,
+                    )
                 )
-            )
-            for ev in macro_res.evidence_records:
-                ev.task_id = task.task_id
-                arsenal.add(ev)
-            if macro_res.success and macro_res.data:
-                artifacts.append({"macro": macro_res.data})
+                for ev in macro_res.evidence_records:
+                    ev.task_id = task.task_id
+                    if idx_m > 0:
+                        ev.evidence_id = f"E-MACRO-{idx_m + 1:03d}"
+                    arsenal.add(ev)
+                if idx_m == 0 and macro_res.success and macro_res.data:
+                    artifacts.append({"macro": macro_res.data})
 
             rag_tool = self.registry.get_tool("RAGRetrieverTool")
             rag_res = rag_tool.run(query=task.description, top_k=3)
@@ -334,10 +375,11 @@ class ResearcherAgent:
 
             if task.task_type == "investment_advisory" and context_properties:
                 adv_tool = self.registry.get_tool("InvestmentAdvisorTool")
-                locs = constraints.get("locations") or (preferences.preferred_locations if preferences else []) or [context_properties[0].location]
+                locs = constraints.get("locations") or (preferences.preferred_locations if preferences else [])
+                adv_loc = locs[0] if len(locs) == 1 else None
                 adv_res = adv_tool.run(
                     user_objective=task.description,
-                    location=locs[0],
+                    location=adv_loc,
                     budget_max=constraints.get("budget_max") or (preferences.budget_max if preferences else None),
                     available_down_payment=preferences.available_down_payment if preferences else None,
                     monthly_installment_capacity=preferences.monthly_installment_capacity if preferences else None,

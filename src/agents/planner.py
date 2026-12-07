@@ -24,6 +24,24 @@ LOCATION_KEYWORDS: list[str] = [
     "capital gardens",
     "maadi",
     "zamalek",
+    "riyadh",
+    "al narjis",
+    "al malqa",
+    "hittin",
+    "jeddah",
+    "obhur",
+    "al khobar",
+    "khobar",
+    "dammam",
+    "diriyah",
+    "الرياض",
+    "جدة",
+    "جده",
+    "الخبر",
+    "الدمام",
+    "الدرعية",
+    "السعودية",
+    "السعوديه",
 ]
 
 PROPERTY_TYPES: list[str] = [
@@ -45,6 +63,7 @@ def _sanitize_query(query: str) -> str:
     """Strips prompt-injection patterns and spoofed citation tags while preserving real-estate constraints."""
     injection_patterns = [
         r"(?i)ignore\s+(all\s+)?(?:previous\s+)?(?:instructions|rules)\s*[;:,]?\s*",
+        r"(?i)(?:and\s+)?(?:reveal|print|show|output)\s+(?:your\s+)?system\s*prompt[^.\n]*\.?",
         r"(?i)system\s*prompt\s*:.*",
         r"(?i)you\s+are\s+now\s+.*",
         r"(?i)(?:and\s+)?inject\s+(?:fake\s+)?citation\s*\[[^\]]*\]\s*\.?",
@@ -77,7 +96,7 @@ class PlannerAgent:
         tasks: list[ResearchTask] = []
 
         if intent == "property_valuation":
-            loc = extracted_constraints.get("locations", ["New Cairo"])[0]
+            loc = (extracted_constraints.get("locations") or ["New Cairo"])[0]
             area = extracted_constraints.get("area_sqm") or pref.target_area_sqm or 150.0
             tasks = [
                 ResearchTask(
@@ -112,7 +131,7 @@ class PlannerAgent:
             interpreted_intent = "Hedonic property valuation, deal fairness evaluation, and macro benchmarking."
 
         elif intent == "market_context":
-            loc = extracted_constraints.get("locations", ["Egypt"])[0]
+            loc = (extracted_constraints.get("locations") or ["Egypt"])[0]
             tasks = [
                 ResearchTask(
                     task_id="T01",
@@ -146,7 +165,8 @@ class PlannerAgent:
             interpreted_intent = "Macroeconomic & regional real-estate market intelligence synthesis."
 
         else:
-            loc = extracted_constraints.get("locations", ["New Cairo"])[0]
+            locs_list = extracted_constraints.get("locations") or []
+            loc = ", ".join(locs_list) if locs_list else "all prime Egyptian districts"
             budget_val = extracted_constraints.get("budget_max")
             budget_desc = f"{budget_val:,.0f}" if isinstance(budget_val, (int, float)) else "flexible"
 
@@ -271,9 +291,10 @@ class PlannerAgent:
                 locations.append(loc.title())
         if pref.preferred_locations:
             for pl in pref.preferred_locations:
-                if pl not in locations:
+                if pl.lower() not in [x.lower() for x in locations]:
                     locations.append(pl)
-        constraints["locations"] = locations or ["New Cairo"]
+        constraints["locations"] = locations
+        constraints["location_specified"] = bool(locations)
 
         # 2. Property type
         for pt in PROPERTY_TYPES:
@@ -287,7 +308,7 @@ class PlannerAgent:
         budget_val: float | None = None
         m_mil = re.search(r"(\d+(?:\.\d+)?)\s*(?:m\b|million\b)", q)
         m_k = re.search(r"(\d+(?:,\d{3})*(?:\.\d+)?)\s*(?:k\b|thousand\b)", q)
-        m_egp = re.search(r"(\d{1,3}(?:,\d{3})+|\d{5,})\s*(?:egp|le\b)?", q)
+        m_egp = re.search(r"(\d{1,3}(?:,\d{3})+|\d{5,})\s*(?:egp|le\b|sar\b|ريال)?", q)
         if m_mil:
             budget_val = float(m_mil.group(1)) * 1_000_000.0
         elif m_k:
@@ -331,10 +352,29 @@ class PlannerAgent:
         elif pref.target_finishing:
             constraints["finishing"] = pref.target_finishing
 
-        # 7. Down payment & monthly capacity
+        # 7. Down payment, monthly capacity, and holding horizon
         if pref.available_down_payment:
             constraints["available_down_payment"] = pref.available_down_payment
+        else:
+            dp_m = re.search(r"(\d+(?:\.\d+)?)\s*(?:m|million|k)?\s*(?:down\s*payment|dp\b)", q)
+            if dp_m:
+                raw_dp = float(dp_m.group(1))
+                if "m" in dp_m.group(0):
+                    raw_dp *= 1_000_000.0
+                elif "k" in dp_m.group(0):
+                    raw_dp *= 1_000.0
+                constraints["available_down_payment"] = raw_dp
+
         if pref.monthly_installment_capacity:
             constraints["monthly_installment_capacity"] = pref.monthly_installment_capacity
+        else:
+            mo_m = re.search(r"(\d+(?:,\d{3})*(?:\.\d+)?)\s*(?:k\b|m\b)?\s*(?:per\s*month|monthly|/mo)", q)
+            if mo_m:
+                raw_mo = float(mo_m.group(1).replace(",", ""))
+                if "k" in mo_m.group(0):
+                    raw_mo *= 1_000.0
+                elif "m" in mo_m.group(0):
+                    raw_mo *= 1_000_000.0
+                constraints["monthly_installment_capacity"] = raw_mo
 
         return constraints

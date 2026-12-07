@@ -5,6 +5,7 @@ from src.graph.nodes import (
     plan_node,
     research_node,
     analyze_node,
+    advise_node,
     write_node,
     critique_node,
     finalize_node,
@@ -20,6 +21,7 @@ def build_workflow() -> Any:
     graph.add_node("plan", plan_node)
     graph.add_node("research", research_node)
     graph.add_node("analyze", analyze_node)
+    graph.add_node("advise", advise_node)
     graph.add_node("write", write_node)
     graph.add_node("critique", critique_node)
     graph.add_node("finalize", finalize_node)
@@ -38,7 +40,8 @@ def build_workflow() -> Any:
             "insufficient_evidence": "insufficient_evidence",
         },
     )
-    graph.add_edge("analyze", "write")
+    graph.add_edge("analyze", "advise")
+    graph.add_edge("advise", "write")
     graph.add_edge("write", "critique")
     graph.add_conditional_edges(
         "critique",

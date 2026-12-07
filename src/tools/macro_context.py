@@ -20,10 +20,10 @@ class MacroContextTool(BaseTool):
         snap = get_macro_context(params.location)
 
         content = (
-            f"Macro Snapshot ({snap.as_of_date}) for {snap.district}: "
-            f"FX ~{snap.egp_per_usd:.1f} EGP/USD (est. {snap.expected_egp_depreciation_pct:.1f}%/yr depreciation), "
-            f"CBE deposit {snap.cbe_deposit_rate_pct:.2f}%, Bank CD yield {snap.bank_cd_benchmark_pct:.1f}%, "
-            f"Headline CPI {snap.cpi_inflation_pct:.1f}%. District median {snap.district_median_price_per_sqm:,.0f} EGP/sqm, "
+            f"Macro Snapshot ({snap.as_of_date} · {snap.country}) for {snap.district}: "
+            f"FX ~{snap.fx_per_usd:.2f} {snap.currency}/USD (est. {snap.expected_egp_depreciation_pct:.1f}%/yr depreciation), "
+            f"Policy rate {snap.cbe_deposit_rate_pct:.2f}%, Bank CD/Deposit benchmark {snap.bank_cd_benchmark_pct:.1f}%, "
+            f"Headline CPI {snap.cpi_inflation_pct:.1f}%. District median {snap.district_median_price_per_sqm:,.0f} {snap.currency}/sqm, "
             f"nominal appreciation {snap.district_nominal_appreciation_pct:.1f}%/yr, rental yield {snap.district_rental_yield_pct:.1f}%."
         )
 

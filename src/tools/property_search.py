@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 from pydantic import BaseModel, Field
-from src.engine.macro import LOCATION_ALIASES
+from src.engine.macro import LOCATION_ALIASES, infer_country_from_location
 from src.tools.base import BaseTool, ToolResult
 from src.models.property import PropertyListing
 from src.models.evidence import EvidenceRecord
@@ -9,8 +9,9 @@ from config.settings import settings
 
 
 class PropertySearchParams(BaseModel):
-    location: str | None = Field(default=None, description="Location/city filter, e.g. 'New Cairo', 'Sheikh Zayed'")
-    sub_location: str | None = Field(default=None, description="Sub-district, e.g. 'Golden Square'")
+    location: str | None = Field(default=None, description="Location/city filter, e.g. 'New Cairo', 'Riyadh'")
+    country: str | None = Field(default=None, description="Country code filter: 'EG' (Egypt) or 'SA' (Saudi Arabia)")
+    sub_location: str | None = Field(default=None, description="Sub-district, e.g. 'Golden Square', 'Al Narjis'")
     property_type: str | None = Field(default=None, description="Type: apartment, villa, townhouse, duplex, chalet, studio")
     min_price: float | None = Field(default=None, description="Minimum price in EGP")
     max_price: float | None = Field(default=None, description="Maximum price in EGP")
@@ -55,7 +56,16 @@ class PropertySearchTool(BaseTool):
         listings = self._load_data()
         results: list[PropertyListing] = []
 
+        target_country: str | None = params.country.upper() if params.country and params.country.upper() in ("EG", "SA") else None
+        if not target_country and params.location:
+            if infer_country_from_location(params.location) == "SA":
+                target_country = "SA"
+        elif not target_country and (params.min_price is not None or params.max_price is not None):
+            target_country = "EG"
+
         for p in listings:
+            if target_country and p.country != target_country:
+                continue
             if params.location and not self._matches_location(params.location, p):
                 continue
             if params.sub_location and (not p.sub_location or params.sub_location.lower() not in p.sub_location.lower()):
@@ -81,10 +91,10 @@ class PropertySearchTool(BaseTool):
         evidence: list[EvidenceRecord] = []
         for r in results:
             content_desc = (
-                f"Property {r.property_id}: {r.project_name} by {r.developer_name} located in {r.location} "
+                f"Property {r.property_id} ({r.country}): {r.project_name} by {r.developer_name} located in {r.location} "
                 f"({r.sub_location or 'N/A'}). Type: {r.property_type}, Area: {r.area_sqm} sqm, "
-                f"Bedrooms: {r.bedrooms}, Finishing: {r.finishing or 'N/A'}, Price: {r.price:,.0f} EGP "
-                f"({r.price_per_sqm:,.0f} EGP/sqm). Delivery: {r.delivery_date or 'TBD'}."
+                f"Bedrooms: {r.bedrooms}, Finishing: {r.finishing or 'N/A'}, Price: {r.price:,.0f} {r.currency} "
+                f"({r.price_per_sqm:,.0f} {r.currency}/sqm). Delivery: {r.delivery_date or 'TBD'}."
             )
             evidence.append(
                 EvidenceRecord(

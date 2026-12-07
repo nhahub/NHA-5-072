@@ -1,5 +1,10 @@
 from fastapi import APIRouter, Query
 from src.api.schemas import AdvisorRequest, InstallmentRequest, ROIRequest, ValuationRequest
+from src.engine.installments import calculate_installment_schedule
+from src.engine.macro import get_macro_context
+from src.engine.roi import estimate_roi
+from src.engine.scenarios import run_scenario_analysis
+from src.engine.valuation import compute_valuation_loocv
 from src.tools.installment_calc import InstallmentCalcParams, InstallmentCalcTool
 from src.tools.investment_advisor import InvestmentAdvisorParams, InvestmentAdvisorTool
 from src.tools.macro_context import MacroContextParams, MacroContextTool
@@ -32,26 +37,88 @@ def calculate_installments(req: InstallmentRequest) -> dict:
 
 @router.post("/roi")
 def estimate_property_roi(req: ROIRequest) -> dict:
-    params = ROIEstimatorParams(
+    macro = get_macro_context(req.location)
+    disc = 0.06 if macro.country == "SA" else 0.20
+    sched = None
+    if req.down_payment_pct is not None and req.duration_years is not None:
+        sched = calculate_installment_schedule(
+            total_price=req.purchase_price,
+            down_payment_pct=req.down_payment_pct,
+            duration_years=req.duration_years,
+            installment_frequency=req.frequency,  # type: ignore[arg-type]
+            property_id=req.property_id,
+            annual_discount_rate=disc,
+        )
+    res = estimate_roi(
         purchase_price=req.purchase_price,
         holding_period_years=req.holding_period_years,
         annual_appreciation_rate=req.annual_appreciation_rate,
         annual_rental_yield_rate=req.annual_rental_yield_rate,
         property_id=req.property_id,
+        cpi_inflation_rate=macro.cpi_inflation_pct / 100.0,
+        egp_depreciation_rate=macro.expected_egp_depreciation_pct / 100.0,
+        bank_cd_annual_rate=macro.bank_cd_benchmark_pct / 100.0,
+        installment_schedule=sched,
     )
-    return roi_tool.execute(params).data
+    return res.model_dump()
 
 
 @router.post("/scenarios")
 def analyze_scenarios(req: ROIRequest) -> list[dict]:
-    params = ScenarioAnalyzerParams(
+    macro = get_macro_context(req.location)
+    disc = 0.06 if macro.country == "SA" else 0.20
+    sched = None
+    if req.down_payment_pct is not None and req.duration_years is not None:
+        sched = calculate_installment_schedule(
+            total_price=req.purchase_price,
+            down_payment_pct=req.down_payment_pct,
+            duration_years=req.duration_years,
+            installment_frequency=req.frequency,  # type: ignore[arg-type]
+            property_id=req.property_id,
+            annual_discount_rate=disc,
+        )
+    base_roi = estimate_roi(
         purchase_price=req.purchase_price,
-        base_appreciation_rate=req.annual_appreciation_rate,
-        base_rental_yield=req.annual_rental_yield_rate or 0.07,
         holding_period_years=req.holding_period_years,
+        annual_appreciation_rate=req.annual_appreciation_rate,
+        annual_rental_yield_rate=req.annual_rental_yield_rate,
         property_id=req.property_id,
+        cpi_inflation_rate=macro.cpi_inflation_pct / 100.0,
+        egp_depreciation_rate=macro.expected_egp_depreciation_pct / 100.0,
+        bank_cd_annual_rate=macro.bank_cd_benchmark_pct / 100.0,
+        installment_schedule=sched,
     )
-    return scenario_tool.execute(params).data
+    scenarios = run_scenario_analysis(
+        purchase_price=req.purchase_price,
+        baseline_roi=base_roi,
+        cpi_inflation_rate=macro.cpi_inflation_pct / 100.0,
+        egp_depreciation_rate=macro.expected_egp_depreciation_pct / 100.0,
+        bank_cd_annual_rate=macro.bank_cd_benchmark_pct / 100.0,
+        installment_schedule=sched,
+        include_macro_stress=True,
+    )
+    return [sc.model_dump() for sc in scenarios]
+
+
+@router.get("/valuation/diagnostics")
+def get_valuation_diagnostics(country: str = Query(default="EG")) -> dict:
+    """Returns Leave-One-Out Cross-Validation metrics and hybrid Ridge+Comps metadata."""
+    return {
+        "model_method": "hybrid_ridge_hedonic_comps",
+        "country": country,
+        "ridge_alpha": 2.0,
+        "features": [
+            "district_one_hot",
+            "property_type_group",
+            "log_area_sqm",
+            "finishing_tier",
+            "delivery_horizon",
+            "developer_solvency_tier",
+            "amenity_count",
+            "payment_plan_duration",
+        ],
+        "loocv": compute_valuation_loocv(country=country),
+    }
 
 
 @router.post("/valuation")

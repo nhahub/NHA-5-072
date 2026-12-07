@@ -14,6 +14,18 @@
     "maintenance_deposit_typical_pct": 0.08,
     "transaction_closing_cost_pct": 0.025
   },
+  "saudi_macro_indicators": {
+    "sar_per_usd": 3.75,
+    "expected_annual_sar_depreciation_vs_usd": 0.0,
+    "sama_repo_rate": 0.05,
+    "bank_deposit_benchmark_annual_yield": 0.048,
+    "headline_cpi_inflation_annual": 0.022,
+    "construction_cost_inflation_annual": 0.045,
+    "implied_developer_financing_discount_rate": 0.06,
+    "resale_cash_discount_typical_pct": 0.08,
+    "maintenance_deposit_typical_pct": 0.0,
+    "transaction_closing_cost_pct": 0.05
+  },
   "district_benchmarks": {
     "New Cairo": {
       "median_price_per_sqm_egp": 78000.0,
@@ -111,6 +123,87 @@
         "Affordable entry ticket capturing inflation-hedge demand"
       ],
       "evidence_id": "E-MACRO-CG"
+    },
+    "Riyadh": {
+      "country": "SA",
+      "currency": "SAR",
+      "median_price_per_sqm_egp": 7200.0,
+      "median_price_per_sqm": 7200.0,
+      "annual_nominal_appreciation": 0.115,
+      "gross_rental_yield_range": [0.06, 0.08],
+      "default_gross_rental_yield": 0.068,
+      "liquidity_score": 0.91,
+      "vacancy_expense_rate": 0.015,
+      "macro_drivers": [
+        "Vision 2030 corporate headquarters relocation & ROSHN masterplan expansion in North Riyadh (Al Narjis, Al Malqa, Hittin)",
+        "USD-pegged SAR currency (3.75 SAR/USD) eliminates FX devaluation risk for regional investors",
+        "Metro transit launch & Expo 2030 infrastructure anchoring residential absorption"
+      ],
+      "evidence_id": "E-MACRO-RUH"
+    },
+    "Jeddah": {
+      "country": "SA",
+      "currency": "SAR",
+      "median_price_per_sqm_egp": 5600.0,
+      "median_price_per_sqm": 5600.0,
+      "annual_nominal_appreciation": 0.09,
+      "gross_rental_yield_range": [0.058, 0.075],
+      "default_gross_rental_yield": 0.065,
+      "liquidity_score": 0.85,
+      "vacancy_expense_rate": 0.015,
+      "macro_drivers": [
+        "Red Sea waterfront regeneration & Obhur residential demand",
+        "Year-round corporate and hospitality-adjacent leasing stability"
+      ],
+      "evidence_id": "E-MACRO-JED"
+    },
+    "Al Khobar": {
+      "country": "SA",
+      "currency": "SAR",
+      "median_price_per_sqm_egp": 4800.0,
+      "median_price_per_sqm": 4800.0,
+      "annual_nominal_appreciation": 0.085,
+      "gross_rental_yield_range": [0.062, 0.078],
+      "default_gross_rental_yield": 0.07,
+      "liquidity_score": 0.80,
+      "vacancy_expense_rate": 0.015,
+      "macro_drivers": [
+        "Eastern Province energy corridor & Aramco corporate housing demand",
+        "Attractive SAR entry price/sqm relative to Riyadh northern districts"
+      ],
+      "evidence_id": "E-MACRO-KHB"
+    },
+    "Dammam": {
+      "country": "SA",
+      "currency": "SAR",
+      "median_price_per_sqm_egp": 4300.0,
+      "median_price_per_sqm": 4300.0,
+      "annual_nominal_appreciation": 0.08,
+      "gross_rental_yield_range": [0.06, 0.076],
+      "default_gross_rental_yield": 0.068,
+      "liquidity_score": 0.78,
+      "vacancy_expense_rate": 0.015,
+      "macro_drivers": [
+        "Port & industrial logistics expansion driving family residential demand",
+        "Accessible villa and floor-unit entry prices in Eastern Province"
+      ],
+      "evidence_id": "E-MACRO-DMM"
+    },
+    "Diriyah": {
+      "country": "SA",
+      "currency": "SAR",
+      "median_price_per_sqm_egp": 11500.0,
+      "median_price_per_sqm": 11500.0,
+      "annual_nominal_appreciation": 0.14,
+      "gross_rental_yield_range": [0.055, 0.07],
+      "default_gross_rental_yield": 0.062,
+      "liquidity_score": 0.87,
+      "vacancy_expense_rate": 0.015,
+      "macro_drivers": [
+        "Diriyah Gate luxury heritage mega-project positioning as West Riyadh flagship",
+        "Supply-constrained premium villas & branded residences"
+      ],
+      "evidence_id": "E-MACRO-DIR"
     }
   }
 }

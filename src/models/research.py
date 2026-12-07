@@ -10,6 +10,7 @@ class UserPreferences(BaseModel):
     budget_max: float | None = None
     budget_min: float | None = None
     currency: str = "EGP"
+    preferred_country: Literal["ALL", "EG", "SA"] = "ALL"
     preferred_locations: list[str] = Field(default_factory=list)
     preferred_property_types: list[str] = Field(default_factory=list)
     min_bedrooms: int | None = None

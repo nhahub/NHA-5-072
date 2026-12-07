@@ -3,7 +3,7 @@ from pathlib import Path
 from typing import Literal
 from config.settings import settings
 from src.engine.installments import calculate_installment_schedule
-from src.engine.macro import get_macro_context
+from src.engine.macro import convert_to_usd, get_macro_context
 from src.engine.roi import estimate_roi
 from src.engine.valuation import estimate_property_fair_value
 from src.models.financial import (
@@ -64,11 +64,12 @@ def compare_payment_strategies(
     cd_rate = macro.bank_cd_benchmark_pct / 100.0
     app_rate = macro.district_nominal_appreciation_pct / 100.0
     rent_rate = macro.district_rental_yield_pct / 100.0
-    disc_rate = 0.20
+    cur = prop.currency or ("SAR" if prop.country == "SA" else "EGP")
+    disc_rate = 0.06 if prop.country == "SA" else 0.20
     rental_start = _delivery_year_offset(prop.delivery_date)
 
     # Check if property already specifies a cash discount plan
-    cash_discount_pct = 22.0
+    cash_discount_pct = 8.0 if prop.country == "SA" else 22.0
     for plan in prop.payment_plans:
         if plan.down_payment_percentage >= 99.0 and plan.total_price < prop.price:
             cash_discount_pct = round(((prop.price - plan.total_price) / prop.price) * 100.0, 1)
@@ -78,10 +79,11 @@ def compare_payment_strategies(
     if max_plan_years < 3.0:
         max_plan_years = 6.0
 
+    dp_threshold = 1_500_000 if prop.country == "SA" else 15_000_000
     archetypes: list[tuple[str, Literal["front_loaded_cash", "balanced_core", "back_loaded_leveraged"], float, float, float]] = [
         ("Front-Loaded Cash Discount", "front_loaded_cash", 100.0, 0.25, cash_discount_pct),
-        ("Balanced Core (20% DP / 5-Yr)", "balanced_core", 20.0, min(5.0, max(3.0, max_plan_years)), 6.0),
-        ("Back-Loaded Leveraged (5-10% DP / Extended)", "back_loaded_leveraged", 10.0 if prop.price > 15_000_000 else 5.0, max(7.0, max_plan_years), 0.0),
+        ("Balanced Core (20% DP / 5-Yr)", "balanced_core", 20.0, min(5.0, max(3.0, max_plan_years)), 3.0 if prop.country == "SA" else 6.0),
+        ("Back-Loaded Leveraged (5-10% DP / Extended)", "back_loaded_leveraged", 10.0 if prop.price > dp_threshold else 5.0, max(7.0, max_plan_years), 0.0),
     ]
 
     evals: list[StrategyEvaluation] = []
@@ -179,8 +181,8 @@ def compare_payment_strategies(
             score += 6.0
 
         rationale = (
-            f"DP {sched.down_payment:,.0f} EGP ({dp_pct:.0f}%), monthly eq. {monthly_eq:,.0f} EGP, "
-            f"NPV cost {sched.npv_present_value_egp or eff_price:,.0f} EGP, leveraged IRR {irr:.1f}%/yr "
+            f"DP {sched.down_payment:,.0f} {cur} ({dp_pct:.0f}%), monthly eq. {monthly_eq:,.0f} {cur}, "
+            f"NPV cost {sched.npv_present_value_egp or eff_price:,.0f} {cur}, leveraged IRR {irr:.1f}%/yr "
             f"({excess_cd:+.1f} pp vs Bank CD)."
         )
 
@@ -188,6 +190,7 @@ def compare_payment_strategies(
             StrategyEvaluation(
                 strategy_name=name,
                 archetype=arch,
+                currency=cur,
                 down_payment_pct=dp_pct,
                 down_payment_egp=sched.down_payment,
                 duration_years=yrs,
@@ -325,7 +328,10 @@ def generate_investment_advice(
                 project_name=prop.project_name,
                 developer_name=prop.developer_name,
                 location=prop.location,
+                country=prop.country,
+                currency=prop.currency,
                 price_egp=prop.price,
+                price_usd=prop.price_usd or convert_to_usd(prop.price, prop.currency),
                 fair_value_egp=val.predicted_fair_price_egp,
                 fair_value_gap_pct=round(gap_pct, 2),
                 developer_rating=dev_rating,
@@ -352,9 +358,9 @@ def generate_investment_advice(
             f"Top Recommendation (#1{dist_scope}): {top.project_name} by {top.developer_name} in {top.location} "
             f"(Score {top.composite_score}/100, Developer Rating {top.developer_rating}). "
             f"Optimal structure: {top.recommended_strategy.strategy_name} — "
-            f"DP {top.recommended_strategy.down_payment_egp:,.0f} EGP (Total w/ 10.5% closing/maint: "
-            f"{top.effective_cash_closing_egp or top.recommended_strategy.down_payment_egp:,.0f} EGP), "
-            f"Monthly Eq. {top.recommended_strategy.monthly_equivalent_egp:,.0f} EGP, "
+            f"DP {top.recommended_strategy.down_payment_egp:,.0f} {top.currency} (Total w/ closing fees: "
+            f"{top.effective_cash_closing_egp or top.recommended_strategy.down_payment_egp:,.0f} {top.currency}), "
+            f"Monthly Eq. {top.recommended_strategy.monthly_equivalent_egp:,.0f} {top.currency}, "
             f"Leveraged IRR {top.recommended_strategy.leveraged_irr_pct:.1f}%/yr "
             f"({top.recommended_strategy.excess_vs_bank_cd_pct:+.1f} pp vs Bank CD; "
             f"USD-preserved return {top.usd_preserved_return_pct or 0:+.1f}%)."
@@ -363,12 +369,11 @@ def generate_investment_advice(
         summary = "No verified inventory matched the stated constraints to build a ranked portfolio allocation."
 
     macro_guidance = (
-        f"Macro Regime ({macro_snap.as_of_date}): Spot FX ~{macro_snap.egp_per_usd:.1f} EGP/USD "
+        f"Macro Regime ({macro_snap.as_of_date} · {macro_snap.country}): Spot FX ~{macro_snap.fx_per_usd:.2f} {macro_snap.currency}/USD "
         f"(est. {macro_snap.expected_egp_depreciation_pct:.1f}%/yr depreciation), "
-        f"CPI inflation {macro_snap.cpi_inflation_pct:.1f}%, Bank CD yield {macro_snap.bank_cd_benchmark_pct:.1f}%. "
-        f"In high-rate/inflationary regimes, 0% extended developer plans (Back-Loaded Leverage) reduce effective NPV cost "
-        f"when installment obligations depreciate in real terms, whereas Cash Discount plans (~22% off) suit Ready-to-Move "
-        f"rental-yield buyers."
+        f"CPI inflation {macro_snap.cpi_inflation_pct:.1f}%, Bank deposit/CD yield {macro_snap.bank_cd_benchmark_pct:.1f}%. "
+        f"0% extended developer plans (Back-Loaded Leverage) reduce effective NPV cost when nominal inflation/discount rates are high, "
+        f"whereas Cash Discount plans suit Ready-to-Move rental-yield buyers."
     )
 
     checklist = [

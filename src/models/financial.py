@@ -81,6 +81,8 @@ class PropertyValuationResult(BaseModel):
     """Deterministic comparable-sales & hedonic property valuation result."""
     location: str
     sub_location: str | None = None
+    country: str = "EG"
+    currency: str = "EGP"
     property_type: str
     area_sqm: float
     bedrooms: int | None = None
@@ -109,6 +111,9 @@ class PropertyValuationResult(BaseModel):
 class MacroContextSnapshot(BaseModel):
     """Verified macroeconomic and district market intelligence snapshot."""
     as_of_date: str
+    country: str = "EG"
+    currency: str = "EGP"
+    fx_per_usd: float = 50.5
     egp_per_usd: float
     expected_egp_depreciation_pct: float
     cbe_deposit_rate_pct: float
@@ -129,6 +134,7 @@ class StrategyEvaluation(BaseModel):
     """Deterministic comparison of a payment/leverage archetype."""
     strategy_name: str
     archetype: Literal["front_loaded_cash", "balanced_core", "back_loaded_leveraged"]
+    currency: str = "EGP"
     down_payment_pct: float
     down_payment_egp: float
     duration_years: float
@@ -156,7 +162,10 @@ class AdvisorOption(BaseModel):
     project_name: str
     developer_name: str
     location: str
+    country: str = "EG"
+    currency: str = "EGP"
     price_egp: float
+    price_usd: float | None = None
     fair_value_egp: float
     fair_value_gap_pct: float
     developer_rating: str

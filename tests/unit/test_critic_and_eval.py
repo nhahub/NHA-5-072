@@ -9,7 +9,8 @@ from src.models.research import ResearchPlan, ResearchTask, UserPreferences
 def test_critic_adversarial_efficacy_catches_all_flaws():
     efficacy = run_critic_adversarial_efficacy_check()
     assert efficacy["detection_rate_pct"] == 100.0
-    assert efficacy["defects_caught"] == 3
+    assert efficacy["defects_caught"] == 5
+    assert efficacy["total_flawed_cases"] == 5
 
 
 def test_critic_detects_constraint_violation_and_source_conflict():

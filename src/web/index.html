@@ -25,7 +25,7 @@
         </div>
         <div>
           <div class="brand-title">ATLAS AQAR</div>
-          <div class="brand-sub" data-i18n="brandSub">Egyptian Real Estate AI</div>
+          <div class="brand-sub" data-i18n="brandSub">Egypt &amp; Saudi Real Estate AI</div>
         </div>
       </div>
 
@@ -61,8 +61,16 @@
         <div class="profile-heading" data-i18n="profileTitle">Investor Profile</div>
         <div class="profile-grid">
           <div class="pf-field full">
-            <label for="pf-budget" data-i18n="lblBudget">Budget Ceiling (EGP)</label>
-            <input id="pf-budget" type="number" value="15000000" step="500000" min="500000" />
+            <label for="pf-country" data-i18n="lblMarket">Target Market</label>
+            <select id="pf-country">
+              <option value="ALL" selected>All Markets (EG + SA)</option>
+              <option value="EG">Egypt (EGP)</option>
+              <option value="SA">Saudi Arabia (SAR)</option>
+            </select>
+          </div>
+          <div class="pf-field full">
+            <label for="pf-budget" data-i18n="lblBudget">Budget Ceiling</label>
+            <input id="pf-budget" type="number" value="15000000" step="500000" min="250000" />
           </div>
           <div class="pf-field">
             <label for="pf-dp" data-i18n="lblDp">Down Payment</label>
@@ -89,12 +97,23 @@
             <label for="pf-loc" data-i18n="lblLoc">Target Location</label>
             <select id="pf-loc">
               <option value="">Any District</option>
-              <option value="New Cairo" selected>New Cairo</option>
-              <option value="Sheikh Zayed">Sheikh Zayed</option>
-              <option value="6th of October">6th of October</option>
-              <option value="New Administrative Capital">New Administrative Capital</option>
-              <option value="Mostakbal City">Mostakbal City</option>
-              <option value="North Coast">North Coast</option>
+              <optgroup label="Egypt (EGP)">
+                <option value="New Cairo" selected>New Cairo</option>
+                <option value="Sheikh Zayed">Sheikh Zayed</option>
+                <option value="6th of October">6th of October</option>
+                <option value="New Administrative Capital">New Administrative Capital</option>
+                <option value="Mostakbal City">Mostakbal City</option>
+                <option value="Madinaty">Madinaty</option>
+                <option value="North Coast">North Coast</option>
+                <option value="Maadi">Maadi</option>
+              </optgroup>
+              <optgroup label="Saudi Arabia (SAR)">
+                <option value="Riyadh">Riyadh</option>
+                <option value="Jeddah">Jeddah</option>
+                <option value="Al Khobar">Al Khobar</option>
+                <option value="Dammam">Dammam</option>
+                <option value="Diriyah">Diriyah</option>
+              </optgroup>
             </select>
           </div>
         </div>
@@ -133,7 +152,9 @@
               <span class="pill-badge pill-gold">LANGGRAPH + 7-POINT CRITIC</span>
             </div>
             <div class="chip-row" style="margin-bottom: 12px;">
+              <button class="chip-btn" data-preset="crossdistrict">Cross-District 15M Advisor</button>
               <button class="chip-btn" data-preset="advisor">New Cairo 15M Multi-Strategy</button>
+              <button class="chip-btn" data-preset="riyadh">Riyadh 2M SAR Advisor</button>
               <button class="chip-btn" data-preset="valuation">19M EGP Overpriced Unit Trap</button>
               <button class="chip-btn" data-preset="coastal">Ras El Hekma vs 23.5% Bank CD</button>
               <button class="chip-btn" data-preset="impossible">Impossible Constraint Guardrail</button>
@@ -156,6 +177,46 @@
             <div id="research-strategies" class="grid-3"></div>
           </div>
 
+          <div class="grid-2-1">
+            <div class="card">
+              <div class="section-heading">
+                <span>Ranked Multi-District Advisory Portfolio</span>
+                <span class="pill-badge pill-neutral">COMPOSITE SCORING</span>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr><th>Rank</th><th>Property &amp; District</th><th>Dev</th><th>Fair Gap</th><th>Optimal Strategy</th><th>IRR / USD</th><th>Action</th></tr>
+                  </thead>
+                  <tbody id="research-ranked-body"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="card">
+              <div class="section-heading">
+                <span>Top Option Multi-Year Wealth vs Bank CD</span>
+                <span class="pill-badge pill-verified">HEDGE CHECK</span>
+              </div>
+              <div id="research-wealth-chart"></div>
+            </div>
+          </div>
+
+          <div class="card feedback-bar">
+            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+              <div>
+                <strong style="font-size:13px;">Investor Feedback &amp; Audit Loop</strong>
+                <div style="font-size:12px; color:var(--atlas-text-secondary);">Rate this recommendation or refine constraints — stored directly in research state.</div>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <button class="btn btn-secondary fb-btn" data-helpful="true" data-rating="5" style="padding:6px 12px; font-size:12px;">Helpful (5/5)</button>
+                <button class="btn btn-secondary fb-btn" data-helpful="false" data-rating="2" style="padding:6px 12px; font-size:12px;">Needs Refinement</button>
+                <input id="fb-comment" type="text" placeholder="Optional feedback note..." style="padding:7px 12px; border-radius:8px; border:1px solid var(--atlas-border); background:var(--atlas-subtle); color:var(--atlas-text-primary); width:210px; font-size:12px;" />
+                <button id="btn-submit-fb" class="btn btn-gold" style="padding:7px 14px; font-size:12px;">Submit Feedback</button>
+              </div>
+            </div>
+            <div id="fb-status" style="margin-top:8px; font-size:12px; color:var(--atlas-emerald);"></div>
+          </div>
+
           <div id="research-trace" class="trace-bar">
             <span class="trace-tag">LANGGRAPH EXECUTION TRACE</span>
             <span id="trace-text" class="trace-steps">Initializing live pipeline...</span>
@@ -175,13 +236,24 @@
               <div class="field">
                 <label for="val-loc">District</label>
                 <select id="val-loc">
-                  <option value="New Cairo">New Cairo</option>
-                  <option value="Sheikh Zayed">Sheikh Zayed</option>
-                  <option value="6th of October">6th of October</option>
-                  <option value="New Administrative Capital">New Administrative Capital</option>
-                  <option value="Mostakbal City">Mostakbal City</option>
-                  <option value="North Coast">North Coast</option>
-                  <option value="Capital Gardens / East Cairo">Capital Gardens / East Cairo</option>
+                  <optgroup label="Egypt (EGP)">
+                    <option value="New Cairo">New Cairo</option>
+                    <option value="Sheikh Zayed">Sheikh Zayed</option>
+                    <option value="6th of October">6th of October</option>
+                    <option value="New Administrative Capital">New Administrative Capital</option>
+                    <option value="Mostakbal City">Mostakbal City</option>
+                    <option value="Madinaty">Madinaty</option>
+                    <option value="North Coast">North Coast</option>
+                    <option value="Maadi">Maadi</option>
+                    <option value="Capital Gardens / East Cairo">Capital Gardens / East Cairo</option>
+                  </optgroup>
+                  <optgroup label="Saudi Arabia (SAR)">
+                    <option value="Riyadh">Riyadh</option>
+                    <option value="Jeddah">Jeddah</option>
+                    <option value="Al Khobar">Al Khobar</option>
+                    <option value="Dammam">Dammam</option>
+                    <option value="Diriyah">Diriyah</option>
+                  </optgroup>
                 </select>
               </div>
               <div class="field">
@@ -225,19 +297,29 @@
                 <label for="val-dev">Developer (Optional)</label>
                 <select id="val-dev">
                   <option value="">Any / District Avg</option>
-                  <option value="Emaar Misr">Emaar Misr</option>
-                  <option value="SODIC">SODIC</option>
-                  <option value="Palm Hills Developments">Palm Hills Developments</option>
-                  <option value="Ora Developers">Ora Developers</option>
-                  <option value="Talaat Moustafa Group">Talaat Moustafa Group</option>
-                  <option value="Hyde Park Developments">Hyde Park Developments</option>
-                  <option value="Marakez">Marakez</option>
-                  <option value="La Vista Developments">La Vista Developments</option>
+                  <optgroup label="Egypt Developers">
+                    <option value="Emaar Misr">Emaar Misr</option>
+                    <option value="SODIC">SODIC</option>
+                    <option value="Palm Hills Developments">Palm Hills Developments</option>
+                    <option value="Ora Developers">Ora Developers</option>
+                    <option value="Talaat Moustafa Group">Talaat Moustafa Group</option>
+                    <option value="Hyde Park Developments">Hyde Park Developments</option>
+                    <option value="Marakez">Marakez</option>
+                    <option value="La Vista Developments">La Vista Developments</option>
+                    <option value="Egypt Verified Brokerage">Egypt Verified Brokerage</option>
+                  </optgroup>
+                  <optgroup label="Saudi Developers">
+                    <option value="ROSHN Group">ROSHN Group</option>
+                    <option value="Dar Al Arkan">Dar Al Arkan</option>
+                    <option value="Retal Urban Development">Retal Urban Development</option>
+                    <option value="National Housing Company (NHC)">National Housing Company (NHC)</option>
+                    <option value="Saudi Verified Brokerage">Saudi Verified Brokerage</option>
+                  </optgroup>
                 </select>
               </div>
               <div class="field">
-                <label for="val-ask">Asking Price (EGP)</label>
-                <input id="val-ask" type="number" value="19000000" min="0" step="250000" />
+                <label id="val-ask-lbl" for="val-ask">Asking Price (Local Currency)</label>
+                <input id="val-ask" type="number" value="19000000" min="0" step="100000" />
               </div>
             </div>
           </div>
@@ -254,8 +336,23 @@
 
           <div class="card">
             <div class="section-heading">
-              <span>Verified Property Catalog (32 Listings)</span>
-              <input id="catalog-filter" type="text" placeholder="Filter project, district, developer..." style="padding: 7px 12px; border-radius: 8px; border: 1px solid var(--atlas-border); background: var(--atlas-subtle); color: var(--atlas-text-primary); width: 260px;" />
+              <span>Hybrid Ridge Hedonic Decomposition &amp; LOOCV Accuracy</span>
+              <span id="val-loocv-pill" class="pill-badge pill-verified">LOOCV R2 0.879</span>
+            </div>
+            <div id="val-attribution-bars" class="grid-2"></div>
+          </div>
+
+          <div class="card">
+            <div class="section-heading" style="flex-wrap:wrap; gap:10px;">
+              <span id="catalog-count-title">Verified Property Catalog (EG + SA)</span>
+              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <select id="catalog-country" style="padding: 7px 10px; border-radius: 8px; border: 1px solid var(--atlas-border); background: var(--atlas-subtle); color: var(--atlas-text-primary); font-size: 12px;">
+                  <option value="ALL" selected>All Markets</option>
+                  <option value="EG">Egypt (EGP)</option>
+                  <option value="SA">Saudi Arabia (SAR)</option>
+                </select>
+                <input id="catalog-filter" type="text" placeholder="Filter project, district, developer, source..." style="padding: 7px 12px; border-radius: 8px; border: 1px solid var(--atlas-border); background: var(--atlas-subtle); color: var(--atlas-text-primary); width: 260px;" />
+              </div>
             </div>
             <div id="catalog-grid" class="prop-grid"></div>
           </div>
@@ -271,17 +368,27 @@
               <div class="field">
                 <label for="st-dist">District Macro Profile</label>
                 <select id="st-dist">
-                  <option value="New Cairo">New Cairo</option>
-                  <option value="Sheikh Zayed">Sheikh Zayed</option>
-                  <option value="6th of October">6th of October</option>
-                  <option value="New Administrative Capital">New Administrative Capital</option>
-                  <option value="Mostakbal City">Mostakbal City</option>
-                  <option value="North Coast">North Coast</option>
+                  <optgroup label="Egypt (EGP)">
+                    <option value="New Cairo">New Cairo</option>
+                    <option value="Sheikh Zayed">Sheikh Zayed</option>
+                    <option value="6th of October">6th of October</option>
+                    <option value="New Administrative Capital">New Administrative Capital</option>
+                    <option value="Mostakbal City">Mostakbal City</option>
+                    <option value="Madinaty">Madinaty</option>
+                    <option value="North Coast">North Coast</option>
+                  </optgroup>
+                  <optgroup label="Saudi Arabia (SAR)">
+                    <option value="Riyadh">Riyadh</option>
+                    <option value="Jeddah">Jeddah</option>
+                    <option value="Al Khobar">Al Khobar</option>
+                    <option value="Dammam">Dammam</option>
+                    <option value="Diriyah">Diriyah</option>
+                  </optgroup>
                 </select>
               </div>
               <div class="field">
-                <label for="st-price">Contract Price (EGP)</label>
-                <input id="st-price" type="number" value="12600000" step="250000" min="1000000" />
+                <label id="st-price-lbl" for="st-price">Contract Price (EGP / SAR)</label>
+                <input id="st-price" type="number" value="12600000" step="100000" min="250000" />
               </div>
               <div class="field">
                 <label for="st-dp">Down Payment (%) &mdash; <span id="st-dp-lbl" class="mono">10%</span></label>
@@ -332,7 +439,7 @@
             <div class="table-wrap">
               <table>
                 <thead>
-                  <tr><th>Period</th><th>Installment (EGP)</th><th>Cumulative Paid</th><th>Remaining Balance</th><th>Present Value (Discounted)</th></tr>
+                  <tr><th>Period</th><th>Installment</th><th>Cumulative Paid</th><th>Remaining Balance</th><th>Present Value (Discounted)</th></tr>
                 </thead>
                 <tbody id="studio-schedule-body"></tbody>
               </table>
@@ -345,6 +452,14 @@
         ================================================================ -->
         <section id="view-audit" class="view-panel">
           <div id="macro-kpis" class="kpi-grid"></div>
+
+          <div class="card">
+            <div class="section-heading">
+              <span>End-to-End System Architecture (6-Node LangGraph + Deterministic Engines)</span>
+              <span class="pill-badge pill-gold">FULL-STACK ARCHITECTURE</span>
+            </div>
+            <div id="sys-arch-diagram"></div>
+          </div>
 
           <div class="grid-2-1">
             <div class="card">
@@ -382,9 +497,18 @@
         <section id="view-benchmarks" class="view-panel">
           <div id="ragas-kpis" class="kpi-grid"></div>
 
-          <div class="card">
-            <div class="section-heading">4-Configuration Ablation Progression</div>
-            <div id="ablation-bars" class="critic-list" style="gap: 14px;"></div>
+          <div class="grid-2-1">
+            <div class="card">
+              <div class="section-heading">4-Configuration Ablation Progression</div>
+              <div id="ablation-bars" class="critic-list" style="gap: 14px;"></div>
+            </div>
+            <div class="card">
+              <div class="section-heading">
+                <span>Valuation LOOCV Cross-Validation</span>
+                <span class="pill-badge pill-verified">32-UNIT HOLD-OUT</span>
+              </div>
+              <div id="loocv-summary-list" class="critic-list"></div>
+            </div>
           </div>
 
           <div class="card">
@@ -444,6 +568,16 @@
           </div>
         </section>
       </main>
+    </div>
+  </div>
+
+  <div id="ev-modal" class="ev-modal" style="display:none;" onclick="if(event.target===this)this.style.display='none'">
+    <div class="ev-modal-card">
+      <div class="section-heading">
+        <span id="ev-modal-title" class="mono">Evidence Record</span>
+        <button class="btn btn-secondary" style="padding:4px 10px; font-size:12px;" onclick="document.getElementById('ev-modal').style.display='none'">Close</button>
+      </div>
+      <div id="ev-modal-body" style="font-size:13px; line-height:1.6;"></div>
     </div>
   </div>
 

@@ -10,7 +10,7 @@ from src.agents.planner import PlannerAgent
 from src.agents.researcher import ResearcherAgent
 from src.agents.writer import WriterAgent
 from src.evaluation.metrics import compute_ragas_metrics
-from src.graph.nodes import analyze_node, critique_node, finalize_node
+from src.graph.nodes import advise_node, analyze_node, critique_node, finalize_node
 from src.graph.workflow import build_workflow
 from src.models.evidence import EvidenceArsenal
 from src.models.report import DraftReport, ReportSection
@@ -96,6 +96,7 @@ def _run_rag_plus_tools(bm: dict) -> GraphState:
             if hasattr(out, "property_id"):
                 state.property_results.append(out)
     state = analyze_node(state)
+    state = advise_node(state)
     state.draft_report = writer.write_draft(
         query=bm["query"],
         plan=plan,

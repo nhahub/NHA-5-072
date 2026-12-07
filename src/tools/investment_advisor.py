@@ -32,10 +32,25 @@ class InvestmentAdvisorTool(BaseTool):
             PropertySearchParams(
                 location=params.location,
                 max_price=params.budget_max,
-                max_results=8,
+                max_results=32 if not params.location else 8,
             )
         )
-        props = [PropertyListing(**d) for d in (s_res.data or [])]
+        raw_list = s_res.data or []
+        if not params.location and len(raw_list) > 6:
+            # Select diverse cross-district candidates within budget
+            selected: list[dict] = []
+            seen_locs: set[str] = set()
+            for item in raw_list:
+                if item["location"] not in seen_locs:
+                    selected.append(item)
+                    seen_locs.add(item["location"])
+            for item in raw_list:
+                if len(selected) >= 6:
+                    break
+                if item not in selected:
+                    selected.append(item)
+            raw_list = selected[:6]
+        props = [PropertyListing(**d) for d in raw_list]
         prefs = UserPreferences(
             budget_max=params.budget_max,
             preferred_locations=[params.location] if params.location else [],

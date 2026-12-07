@@ -20,6 +20,13 @@ class ReviseReportRequest(BaseModel):
     section_edits: dict[str, str] = Field(description="Mapping of section_type -> edited markdown content")
 
 
+class FeedbackRequest(BaseModel):
+    rating: int = Field(default=5, ge=1, le=5, description="User rating 1-5")
+    helpful: bool = Field(default=True, description="Whether recommendation/report was helpful")
+    comment: str = Field(default="", description="Optional qualitative user feedback")
+    category: str = Field(default="general", description="Feedback category")
+
+
 class ResearchResponse(BaseModel):
     research_id: str
     status: str
@@ -31,17 +38,19 @@ class ResearchResponse(BaseModel):
     advisory_result: FinancialAdvisorResult | None = None
     evidence_count: int = 0
     trajectory: list[dict[str, Any]] = Field(default_factory=list)
+    user_feedback: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class PropertySearchRequest(BaseModel):
     location: str | None = None
+    country: str | None = None
     property_type: str | None = None
     min_price: float | None = None
     max_price: float | None = None
     bedrooms: int | None = None
     finishing: str | None = None
     developer_name: str | None = None
-    max_results: int = Field(default=32, ge=1, le=100)
+    max_results: int = Field(default=32, ge=1, le=500)
 
 
 class InstallmentRequest(BaseModel):
@@ -59,6 +68,10 @@ class ROIRequest(BaseModel):
     annual_appreciation_rate: float = 0.12
     annual_rental_yield_rate: float | None = 0.07
     property_id: str = "PROP_CALC"
+    location: str = "New Cairo"
+    down_payment_pct: float | None = None
+    duration_years: float | None = None
+    frequency: str = "quarterly"
 
 
 class ValuationRequest(BaseModel):

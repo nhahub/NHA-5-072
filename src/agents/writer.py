@@ -81,8 +81,15 @@ class WriterAgent:
             if exec_ev:
                 exec_body += f" [{', '.join(exec_ev)}]"
         elif properties:
-            prices = [p.price for p in properties]
-            min_p, max_p = min(prices), max(prices)
+            min_p_obj = min(properties, key=lambda p: p.price)
+            max_p_obj = max(properties, key=lambda p: p.price)
+            min_p, max_p = min_p_obj.price, max_p_obj.price
+            exec_ev_candidates = [
+                f"E-PROP-{min_p_obj.property_id}",
+                f"E-PROP-{max_p_obj.property_id}",
+                "E-ADV-SYNTHESIS",
+            ]
+            exec_ev = [eid for eid in dict.fromkeys(exec_ev_candidates) if arsenal.get_by_id(eid)] or exec_ev
             exec_claim_txt = (
                 f"Identified {len(properties)} verified property candidates ranging from {min_p:,.0f} to {max_p:,.0f} EGP."
             )
@@ -97,7 +104,7 @@ class WriterAgent:
         else:
             diag_ev = [r.evidence_id for r in arsenal.records if "DIAG" in r.evidence_id]
             exec_ev = diag_ev or exec_ev
-            exec_claim_txt = f"Constraint audit matched 0 verified properties across {len(arsenal.records)} evidence records for '{safe_query}'."
+            exec_claim_txt = f"Constraint Audit: 0 verified properties matched requested criteria across {len(arsenal.records)} evidence records."
             exec_body = (
                 f"This research report synthesizes {len(arsenal.records)} verified evidence records for: '{safe_query}'. "
                 f"Constraint audit matched 0 direct property listings; see Sections 3, 6, and 8 for details"
@@ -173,6 +180,9 @@ class WriterAgent:
             val_badge = ""
             if p.property_id in val_by_pid and val_by_pid[p.property_id]:
                 v = val_by_pid[p.property_id]
+                val_ev = f"E-CALC-VAL-{p.property_id}"
+                if arsenal.get_by_id(val_ev) and val_ev not in p_ev:
+                    p_ev.append(val_ev)
                 val_badge = f" | Fair Value Est.: {v.predicted_fair_price_egp:,.0f} EGP ({v.deal_verdict.replace('_', ' ')}, {v.over_under_pct:+.1f}%)"
 
             prop_lines.append(
@@ -256,7 +266,7 @@ class WriterAgent:
                 f"{roi.holding_period_years}-Year Exit Value = **{roi.projected_exit_value:,.0f} EGP**, "
                 f"Nominal ROI = **{roi.total_roi_percentage:.1f}%**, Inflation-Adjusted Real ROI = **{roi.inflation_adjusted_real_roi_pct or 0:.1f}%**, "
                 f"Leveraged IRR = **{roi.leveraged_irr_annual_pct or 0:.1f}%/yr** "
-                f"(vs Bank CD {roi.excess_return_vs_cd_pct or 0:+.1f} pp) [{', '.join(fa_ev)}]."
+                f"(vs Bank CD {roi.excess_return_vs_cd_pct or 0:+.1f} pp; FX break-even {roi.fx_breakeven_depreciation_pct or 0:.1f}%/yr) [{', '.join(fa_ev)}]."
             )
 
             if fa.strategy_comparisons:
@@ -282,16 +292,22 @@ class WriterAgent:
         )
 
         # 6. Market Context & Macro Drivers
-        mkt_ev = [
+        macro_rec_ids = [
             r.evidence_id
             for r in arsenal.records
-            if r.source_type in ("rag_retrieval", "web_search")
-        ][:3] or default_ev
+            if r.evidence_id.startswith("E-MACRO")
+        ]
+        rag_rec_ids = [
+            r.evidence_id
+            for r in arsenal.records
+            if r.source_type in ("rag_retrieval", "web_search") and not r.evidence_id.startswith("E-MACRO")
+        ]
+        mkt_ev = (macro_rec_ids[:2] + rag_rec_ids[:2]) or default_ev
 
         if macro_context:
             mkt_claim_txt = (
-                f"Macro regime ({macro_context.as_of_date}): FX {macro_context.egp_per_usd:.1f} EGP/USD, "
-                f"CPI {macro_context.cpi_inflation_pct:.1f}%, Bank CD yield {macro_context.bank_cd_benchmark_pct:.1f}%."
+                f"Macro Snapshot ({macro_context.as_of_date}) for {macro_context.district}: "
+                f"FX {macro_context.egp_per_usd:.1f} EGP/USD, CPI {macro_context.cpi_inflation_pct:.1f}%, Bank CD yield {macro_context.bank_cd_benchmark_pct:.1f}%."
             )
             drivers_str = "; ".join(macro_context.macro_drivers)
             mkt_body = (
@@ -304,7 +320,7 @@ class WriterAgent:
                 f"Key Drivers: {drivers_str}" + (f" [{', '.join(mkt_ev)}]." if mkt_ev else ".")
             )
         else:
-            mkt_claim_txt = "Residential real estate functions as a primary inflation hedge across Greater Cairo and North Coast."
+            mkt_claim_txt = "Macro Snapshot and District Benchmark market context retrieved for Egyptian residential districts."
             mkt_body = (
                 f"Egyptian prime residential corridors continue to anchor retail and institutional inflation-hedging flows"
                 + (f" [{', '.join(mkt_ev)}]." if mkt_ev else ".")
@@ -367,20 +383,30 @@ class WriterAgent:
             for r in arsenal.records
             if r.source_type in ("financial_calculation", "property_tool", "developer_tool")
         ][:3] or default_ev
+        if arsenal.get_by_id("E-ADV-SYNTHESIS") and "E-ADV-SYNTHESIS" not in syn_ev:
+            syn_ev = ["E-ADV-SYNTHESIS", *syn_ev][:3]
+        cite_tag = f" [{', '.join(syn_ev)}]" if syn_ev else ""
 
         if advisory_result and advisory_result.recommended_options:
             syn_claim_txt = advisory_result.primary_recommendation_summary
-            ranked_lines = [f"**{advisory_result.primary_recommendation_summary}**\n", advisory_result.macro_guidance, "\n**Ranked Options:**"]
+            ranked_lines = [
+                f"**{advisory_result.primary_recommendation_summary}**{cite_tag}\n",
+                f"{advisory_result.macro_guidance}{cite_tag}",
+                "\n**Ranked Options:**",
+            ]
             for opt in advisory_result.recommended_options[:3]:
+                opt_evs = [eid for eid in (f"E-PROP-{opt.property_id}", f"E-CALC-ROI-{opt.property_id}", "E-ADV-SYNTHESIS") if arsenal.get_by_id(eid)] or syn_ev
+                opt_tag = f" [{', '.join(opt_evs)}]" if opt_evs else ""
                 ranked_lines.append(
-                    f"- **#{opt.rank} {opt.project_name}** ({opt.developer_name}, Rating {opt.developer_rating}) — "
-                    f"Score {opt.composite_score}/100 | Recommended Strategy: {opt.recommended_strategy.strategy_name} "
-                    f"(IRR {opt.recommended_strategy.leveraged_irr_pct:.1f}%/yr, Affordability: {opt.recommended_strategy.affordability_status})"
+                    f"- **#{opt.rank} {opt.project_name}** ({opt.developer_name}, Rating {opt.developer_rating}, {opt.location}) — "
+                    f"Score {opt.composite_score}/100 | Strategy: {opt.recommended_strategy.strategy_name} "
+                    f"(IRR {opt.recommended_strategy.leveraged_irr_pct:.1f}%/yr, USD-preserved {opt.usd_preserved_return_pct or 0:+.1f}%, "
+                    f"Affordability: {opt.recommended_strategy.affordability_status}){opt_tag}"
                 )
             ranked_lines.append("\n**Risk Mitigation Checklist:**")
             for chk in advisory_result.risk_mitigation_checklist:
-                ranked_lines.append(f"- {chk}")
-            syn_body = "\n".join(ranked_lines) + (f" [{', '.join(syn_ev)}]" if syn_ev else "")
+                ranked_lines.append(f"- {chk}{cite_tag}")
+            syn_body = "\n".join(ranked_lines)
         elif valuations:
             v = valuations[0]
             syn_claim_txt = v.explanation
@@ -388,7 +414,7 @@ class WriterAgent:
         else:
             diag_ev = [r.evidence_id for r in arsenal.records if "DIAG" in r.evidence_id] or syn_ev
             syn_ev = diag_ev
-            syn_claim_txt = "Constraint audit matched 0 verified properties; recommend relaxing budget or location constraints."
+            syn_claim_txt = "Constraint Audit: 0 verified properties matched requested constraints."
             syn_body = (
                 "No verified inventory met all stated constraints. Recommend relaxing location, unit type, or budget ceilings "
                 "before committing capital" + (f" [{', '.join(syn_ev)}]." if syn_ev else ".")

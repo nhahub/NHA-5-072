@@ -6,6 +6,7 @@ from pathlib import Path
 ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR))
 
+from src.engine.valuation import compute_valuation_loocv
 from src.evaluation.metrics import RAGASCaseMetrics, compute_ragas_metrics, run_critic_adversarial_efficacy_check
 from src.graph.workflow import build_workflow
 from src.models.research import UserPreferences
@@ -117,6 +118,7 @@ def run_evaluation() -> dict:
 
     total_elapsed = round(time.perf_counter() - total_start, 2)
     critic_efficacy = run_critic_adversarial_efficacy_check()
+    valuation_loocv = compute_valuation_loocv()
 
     n = len(results)
     passed_cases = sum(1 for r in results if r.passed)
@@ -141,6 +143,7 @@ def run_evaluation() -> dict:
         "avg_evidence_per_case": round(sum(r.evidence_count for r in results) / n, 2),
         "total_runtime_sec": total_elapsed,
         "critic_adversarial_efficacy": critic_efficacy,
+        "valuation_loocv": valuation_loocv,
         "cases": [r.model_dump() for r in results],
     }
 
@@ -157,6 +160,7 @@ def run_evaluation() -> dict:
     print(f"* Unsupported Claim Rate:       {summary['avg_unsupported_claim_rate_pct']:.1f}%")
     print(f"* Average Critic Score:         {summary['avg_critic_score_pct']:.1f}%")
     print(f"* Critic Flaw Detection Rate:   {critic_efficacy['detection_rate_pct']:.1f}% ({critic_efficacy['defects_caught']}/{critic_efficacy['total_flawed_cases']})")
+    print(f"* Valuation LOOCV MAPE / R2:    {valuation_loocv['mape_pct']:.2f}% MAPE | MedAPE {valuation_loocv['median_ape_pct']:.2f}% | R2={valuation_loocv['r2_score']:.3f}")
     print(f"* Total Evaluation Runtime:     {total_elapsed:.2f}s")
     print("=" * 80)
 
@@ -183,7 +187,8 @@ def run_evaluation() -> dict:
         f"| Verified Financial Accuracy | {summary['avg_financial_accuracy_pct']:.1f}% | 100% |",
         f"| Unsupported Claim Rate | {summary['avg_unsupported_claim_rate_pct']:.1f}% | Near-Zero |",
         f"| Average Critic Score | {summary['avg_critic_score_pct']:.1f}% | >= 85% |",
-        f"| Critic Flaw Detection (Adversarial Audit) | {critic_efficacy['detection_rate_pct']:.1f}% | 100% |",
+        f"| Critic Flaw Detection (Adversarial Audit) | {critic_efficacy['detection_rate_pct']:.1f}% ({critic_efficacy['defects_caught']}/{critic_efficacy['total_flawed_cases']}) | 100% |",
+        f"| Valuation LOOCV Median APE / R2 | {valuation_loocv['median_ape_pct']:.2f}% (MAPE {valuation_loocv['mape_pct']:.2f}%, R2={valuation_loocv['r2_score']:.3f}) | < 15% MedAPE |",
         "",
         "## Per-Case Results",
         "",

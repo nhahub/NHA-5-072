@@ -36,6 +36,8 @@ class PropertyListing(BaseModel):
     ]
     location: str
     sub_location: str | None = None
+    country: Literal["EG", "SA"] = "EG"
+    currency: Literal["EGP", "SAR", "USD"] = "EGP"
     area_sqm: float = Field(gt=0.0)
     bedrooms: int | None = Field(default=None, ge=0)
     bathrooms: int | None = Field(default=None, ge=0)
@@ -44,6 +46,9 @@ class PropertyListing(BaseModel):
     delivery_date: str | None = None
     price: float = Field(gt=0.0)
     price_per_sqm: float = Field(gt=0.0)
+    price_usd: float | None = Field(default=None, gt=0.0)
+    source_portal: str | None = None
+    source_url: str | None = None
     payment_plans: list[PaymentPlan] = Field(default_factory=list)
     amenities: list[str] = Field(default_factory=list)
     description: str | None = None
