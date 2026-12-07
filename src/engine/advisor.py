@@ -110,6 +110,33 @@ def compare_payment_strategies(
         )
 
         monthly_eq = round((sched.installment_amount / 3.0), 2) if sched.number_of_installments > 0 else 0.0
+        # Total cash closing requirement includes 8% maintenance deposit + 2.5% closing/legal fees
+        total_closing_cash = round(sched.down_payment + eff_price * 0.105, 2)
+
+        # Multi-horizon exit sensitivity (2yr handover flip, 5yr core, 8yr full cycle)
+        horizon_projs: list[dict[str, float]] = []
+        for h_yr in (2, 5, 8):
+            h_roi = estimate_roi(
+                purchase_price=eff_price,
+                holding_period_years=h_yr,
+                annual_appreciation_rate=app_rate,
+                annual_rental_yield_rate=rent_rate,
+                property_id=prop.property_id,
+                cpi_inflation_rate=cpi,
+                egp_depreciation_rate=fx_dep,
+                bank_cd_annual_rate=cd_rate,
+                installment_schedule=sched,
+                rental_start_year=rental_start,
+            )
+            horizon_projs.append({
+                "horizon_years": float(h_yr),
+                "nominal_roi_pct": h_roi.total_roi_percentage,
+                "real_roi_pct": h_roi.inflation_adjusted_real_roi_pct or 0.0,
+                "usd_return_pct": h_roi.usd_equivalent_return_pct or 0.0,
+                "leveraged_irr_pct": h_roi.leveraged_irr_annual_pct or 0.0,
+                "excess_vs_cd_pct": h_roi.excess_return_vs_cd_pct or 0.0,
+                "fx_breakeven_pct": h_roi.fx_breakeven_depreciation_pct or 0.0,
+            })
 
         # Affordability assessment against user constraints
         afford_status: Literal["affordable", "stretched", "exceeds_capacity"] = "affordable"
@@ -176,6 +203,8 @@ def compare_payment_strategies(
                 excess_vs_bank_cd_pct=excess_cd,
                 affordability_status=afford_status,
                 suitability_score=round(max(0.0, min(100.0, score)), 1),
+                total_closing_cash_egp=total_closing_cash,
+                horizon_projections=horizon_projs,
                 rationale=rationale,
             )
         )
@@ -204,7 +233,7 @@ def generate_investment_advice(
     options: list[AdvisorOption] = []
     ev_ids: list[str] = list(macro_snap.evidence_ids)
 
-    for prop in properties[:5]:
+    for prop in properties[:6]:
         prop_macro = get_macro_context(prop.location)
         val = (valuations or {}).get(prop.property_id) or estimate_property_fair_value(
             location=prop.location,
@@ -286,6 +315,9 @@ def generate_investment_advice(
 
         ev_ids.extend([f"E-PROP-{prop.property_id}", f"E-CALC-ROI-{prop.property_id}"])
 
+        fx_dep_pct = prop_macro.expected_egp_depreciation_pct / 100.0
+        usd_preserved = round((((1.0 + best_strat.nominal_roi_pct / 100.0) / ((1.0 + fx_dep_pct) ** holding_years)) - 1.0) * 100.0, 2)
+
         options.append(
             AdvisorOption(
                 rank=1,
@@ -300,6 +332,8 @@ def generate_investment_advice(
                 recommended_strategy=best_strat,
                 alternative_strategies=alt_strats,
                 composite_score=round(composite, 1),
+                usd_preserved_return_pct=usd_preserved,
+                effective_cash_closing_egp=best_strat.total_closing_cash_egp,
                 yearly_projection=yearly_proj,
                 pros=pros,
                 risks=risks,
@@ -310,22 +344,27 @@ def generate_investment_advice(
     for idx, opt in enumerate(options, start=1):
         opt.rank = idx
 
+    districts_evaluated = sorted({o.location for o in options})
+    dist_scope = f" across {len(districts_evaluated)} districts ({', '.join(districts_evaluated)})" if len(districts_evaluated) > 1 else ""
     if options:
         top = options[0]
         summary = (
-            f"Top Recommendation (#1): {top.project_name} by {top.developer_name} in {top.location} "
+            f"Top Recommendation (#1{dist_scope}): {top.project_name} by {top.developer_name} in {top.location} "
             f"(Score {top.composite_score}/100, Developer Rating {top.developer_rating}). "
             f"Optimal structure: {top.recommended_strategy.strategy_name} — "
-            f"DP {top.recommended_strategy.down_payment_egp:,.0f} EGP, "
+            f"DP {top.recommended_strategy.down_payment_egp:,.0f} EGP (Total w/ 10.5% closing/maint: "
+            f"{top.effective_cash_closing_egp or top.recommended_strategy.down_payment_egp:,.0f} EGP), "
             f"Monthly Eq. {top.recommended_strategy.monthly_equivalent_egp:,.0f} EGP, "
             f"Leveraged IRR {top.recommended_strategy.leveraged_irr_pct:.1f}%/yr "
-            f"({top.recommended_strategy.excess_vs_bank_cd_pct:+.1f} pp vs Bank CD benchmark)."
+            f"({top.recommended_strategy.excess_vs_bank_cd_pct:+.1f} pp vs Bank CD; "
+            f"USD-preserved return {top.usd_preserved_return_pct or 0:+.1f}%)."
         )
     else:
         summary = "No verified inventory matched the stated constraints to build a ranked portfolio allocation."
 
     macro_guidance = (
-        f"Macro Regime ({macro_snap.as_of_date}): Spot FX ~{macro_snap.egp_per_usd:.1f} EGP/USD, "
+        f"Macro Regime ({macro_snap.as_of_date}): Spot FX ~{macro_snap.egp_per_usd:.1f} EGP/USD "
+        f"(est. {macro_snap.expected_egp_depreciation_pct:.1f}%/yr depreciation), "
         f"CPI inflation {macro_snap.cpi_inflation_pct:.1f}%, Bank CD yield {macro_snap.bank_cd_benchmark_pct:.1f}%. "
         f"In high-rate/inflationary regimes, 0% extended developer plans (Back-Loaded Leverage) reduce effective NPV cost "
         f"when installment obligations depreciate in real terms, whereas Cash Discount plans (~22% off) suit Ready-to-Move "
