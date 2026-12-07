@@ -1,4 +1,6 @@
+from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import AsyncIterator
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
@@ -9,8 +11,19 @@ from src.api.routes.research import router as research_router
 from src.api.routes.properties import router as properties_router
 from src.api.routes.financial import router as financial_router
 from src.api.routes.benchmarks import router as benchmarks_router
+from src.rag.ingestion import IngestionPipeline
+from src.rag.vectorstore import ChromaVectorStore
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    """Ensure the Chroma vector index is populated when booting in ephemeral cloud containers."""
+    store = ChromaVectorStore()
+    if store.count() == 0:
+        IngestionPipeline(vectorstore=store).ingest_all()
+    yield
 
 
 def create_app() -> FastAPI:
@@ -18,6 +31,7 @@ def create_app() -> FastAPI:
         title="Atlas AQAR",
         description="Agentic AI-Driven Real-Estate Research and Investment Intelligence System",
         version=settings.VERSION,
+        lifespan=lifespan,
     )
 
     # CORS

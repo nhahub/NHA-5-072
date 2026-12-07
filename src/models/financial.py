@@ -47,6 +47,7 @@ class ROIResult(BaseModel):
     npv_of_installments_egp: float | None = None
     bank_cd_benchmark_roi_pct: float | None = None
     excess_return_vs_cd_pct: float | None = None
+    fx_breakeven_depreciation_pct: float | None = None
     assumptions: list[str] = Field(default_factory=list)
     confidence_level: Literal["low", "medium", "high"] = "medium"
     evidence_ids: list[str] = Field(default_factory=list)
@@ -95,6 +96,11 @@ class PropertyValuationResult(BaseModel):
     over_under_pct: float | None = None
     deal_verdict: Literal["undervalued", "fair_value", "overpriced", "valuation_only"] = "valuation_only"
     adjustment_factors: dict[str, float] = Field(default_factory=dict)
+    feature_contributions: dict[str, float] = Field(default_factory=dict)
+    model_method: str = "hybrid_ridge_hedonic_comps"
+    ridge_prediction_egp: float | None = None
+    comps_prediction_egp: float | None = None
+    loocv_mape_pct: float | None = None
     comparables: list[ComparableMatch] = Field(default_factory=list)
     explanation: str = ""
     evidence_ids: list[str] = Field(default_factory=list)
@@ -138,6 +144,8 @@ class StrategyEvaluation(BaseModel):
     excess_vs_bank_cd_pct: float
     affordability_status: Literal["affordable", "stretched", "exceeds_capacity"] = "affordable"
     suitability_score: float = Field(ge=0.0, le=100.0)
+    total_closing_cash_egp: float | None = None
+    horizon_projections: list[dict[str, float]] = Field(default_factory=list)
     rationale: str
 
 
@@ -155,6 +163,8 @@ class AdvisorOption(BaseModel):
     recommended_strategy: StrategyEvaluation
     alternative_strategies: list[StrategyEvaluation] = Field(default_factory=list)
     composite_score: float = Field(ge=0.0, le=100.0)
+    usd_preserved_return_pct: float | None = None
+    effective_cash_closing_egp: float | None = None
     yearly_projection: list[dict[str, float]] = Field(default_factory=list)
     pros: list[str] = Field(default_factory=list)
     risks: list[str] = Field(default_factory=list)

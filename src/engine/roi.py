@@ -126,6 +126,8 @@ def estimate_roi(
 
     irr_annual_pct = round(compute_annual_irr(cashflows) * 100.0, 2)
     excess_vs_cd = round(irr_annual_pct - (bank_cd_annual_rate * 100.0), 2)
+    # Annual EGP depreciation rate above which USD cash outperforms property nominal wealth
+    fx_breakeven = round((math.pow(max(0.01, nominal_multiple), 1.0 / holding_period_years) - 1.0) * 100.0, 2)
 
     confidence: Literal["low", "medium", "high"] = "medium"
     if holding_period_years > 7:
@@ -152,6 +154,7 @@ def estimate_roi(
         npv_of_installments_egp=npv_installments,
         bank_cd_benchmark_roi_pct=cd_roi_pct,
         excess_return_vs_cd_pct=excess_vs_cd,
+        fx_breakeven_depreciation_pct=fx_breakeven,
         assumptions=assumptions,
         confidence_level=confidence,
         evidence_ids=evidence_ids or [],

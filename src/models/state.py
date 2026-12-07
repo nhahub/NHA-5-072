@@ -18,6 +18,7 @@ class WorkflowPhase(str, Enum):
     PLANNING = "planning"
     RESEARCHING = "researching"
     ANALYZING = "analyzing"
+    ADVISING = "advising"
     WRITING = "writing"
     CRITIQUING = "critiquing"
     COMPLETE = "complete"
@@ -65,6 +66,7 @@ class GraphState(BaseModel):
     # --- Writer & HITL Artifacts ---
     draft_report: DraftReport | None = None
     human_edits: dict[str, str] = Field(default_factory=dict)
+    user_feedback: list[dict[str, Any]] = Field(default_factory=list)
 
     # --- Critic Artifacts ---
     critique: CritiqueResult | None = None

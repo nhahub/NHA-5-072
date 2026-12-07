@@ -1,0 +1,16 @@
+# Lightweight production dependencies for Atlas AQAR FastAPI + Figma Web UI
+# Sized to run comfortably within 512 MB free-tier cloud containers (Render / Railway)
+fastapi>=0.111.0
+uvicorn[standard]>=0.30.0
+pydantic>=2.7.0
+pydantic-settings>=2.2.0
+python-dotenv>=1.0.1
+pyyaml>=6.0.1
+httpx>=0.27.0
+tenacity>=8.3.0
+chromadb>=0.5.0
+langchain-core>=0.2.0
+langgraph>=0.1.0
+typing-extensions>=4.11.0
+beautifulsoup4>=4.12.0
+ddgs>=9.0.0
